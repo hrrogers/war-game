@@ -1,0 +1,144 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "WarEvent",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schemaVersion",
+    "messageId",
+    "type",
+    "battleId",
+    "sequence",
+    "kind",
+    "side"
+  ],
+  "properties": {
+    "schemaVersion": {
+      "type": "integer",
+      "const": 1
+    },
+    "messageId": {
+      "type": "string",
+      "minLength": 1
+    },
+    "type": {
+      "type": "string",
+      "const": "WarEvent"
+    },
+    "battleId": {
+      "type": "string",
+      "minLength": 1
+    },
+    "sequence": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "kind": {
+      "type": "string",
+      "enum": [
+        "new_order",
+        "reinforcements",
+        "supply_change"
+      ]
+    },
+    "side": {
+      "type": "string",
+      "enum": [
+        "american",
+        "german"
+      ]
+    },
+    "order": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "goal",
+        "area",
+        "deadlineMinutes",
+        "maxCasualtyShare",
+        "onFailure"
+      ],
+      "properties": {
+        "goal": {
+          "type": "string",
+          "enum": [
+            "seize",
+            "hold",
+            "delay",
+            "withdraw"
+          ]
+        },
+        "area": {
+          "type": "string",
+          "minLength": 1
+        },
+        "deadlineMinutes": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "maxCasualtyShare": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "onFailure": {
+          "type": "string",
+          "enum": [
+            "hold",
+            "withdraw",
+            "call_reserve"
+          ]
+        }
+      }
+    },
+    "units": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "unitId",
+          "name",
+          "side",
+          "men",
+          "ammo",
+          "morale"
+        ],
+        "properties": {
+          "unitId": {
+            "type": "string",
+            "minLength": 1
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1
+          },
+          "side": {
+            "type": "string",
+            "enum": [
+              "american",
+              "german"
+            ]
+          },
+          "men": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "ammo": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 100
+          },
+          "morale": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 100
+          }
+        }
+      }
+    },
+    "supplyOpen": {
+      "type": "boolean"
+    }
+  }
+}

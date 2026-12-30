@@ -1,0 +1,10 @@
+* text=auto eol=lf
+
+# Unreal binary files can't be merged: store with Git LFS and lock while editing.
+*.uasset filter=lfs diff=lfs merge=lfs -text lockable
+*.umap   filter=lfs diff=lfs merge=lfs -text lockable
+*.fbx    filter=lfs diff=lfs merge=lfs -text lockable
+*.wav    filter=lfs diff=lfs merge=lfs -text lockable
+*.png    filter=lfs diff=lfs merge=lfs -text
+*.tga    filter=lfs diff=lfs merge=lfs -text lockable
+*.exr    filter=lfs diff=lfs merge=lfs -text lockable

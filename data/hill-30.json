@@ -1,0 +1,33 @@
+{
+  "version": 1,
+  "name": "Hill 30 test fight",
+  "note": "Placeholder strengths for testing. These are not historical returns.",
+  "map": "hill-30",
+  "startsAt": "1944-06-12T05:00:00Z",
+  "defenderCover": 0.7,
+  "attacker": {
+    "side": "american",
+    "name": "2nd Battalion, 506th Parachute Infantry",
+    "ammoReserve": 260,
+    "artilleryMissions": 3,
+    "order": { "goal": "seize", "area": "hill-30", "deadlineMinutes": 240, "maxCasualtyShare": 0.35, "onFailure": "withdraw" },
+    "companies": [
+      { "id": "us-506-2-d", "name": "D Company", "men": 125, "firepower": 1.0, "morale": 85, "ammo": 100 },
+      { "id": "us-506-2-e", "name": "E Company", "men": 125, "firepower": 1.0, "morale": 88, "ammo": 100 },
+      { "id": "us-506-2-f", "name": "F Company", "men": 125, "firepower": 1.0, "morale": 85, "ammo": 100 },
+      { "id": "us-506-2-hq", "name": "Headquarters Company", "men": 95, "firepower": 1.5, "morale": 85, "ammo": 100 }
+    ]
+  },
+  "defender": {
+    "side": "german",
+    "name": "Battalion, 6th Parachute Regiment",
+    "ammoReserve": 180,
+    "artilleryMissions": 0,
+    "order": { "goal": "hold", "area": "hill-30", "deadlineMinutes": 240, "maxCasualtyShare": 0.5, "onFailure": "withdraw" },
+    "companies": [
+      { "id": "de-fjr6-5", "name": "5th Company", "men": 85, "firepower": 1.15, "morale": 80, "ammo": 70 },
+      { "id": "de-fjr6-6", "name": "6th Company", "men": 85, "firepower": 1.15, "morale": 80, "ammo": 70 },
+      { "id": "de-fjr6-8", "name": "8th Company (machine guns)", "men": 65, "firepower": 2.0, "morale": 80, "ammo": 70 }
+    ]
+  }
+}

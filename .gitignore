@@ -1,0 +1,22 @@
+# Node
+node_modules/
+dist/
+*.log
+
+# Unreal (generated; the project itself is kept)
+battle/**/Binaries/
+battle/**/DerivedDataCache/
+battle/**/Intermediate/
+battle/**/Saved/
+battle/**/Build/**/*.app
+battle/**/*.xcworkspace/
+battle/**/*.xcodeproj/
+battle/**/.vs/
+battle/**/*.sln
+
+# Local files and secrets
+.DS_Store
+.env
+.env.*
+!.env.example
+.claude/settings.local.json

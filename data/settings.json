@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "clock": { "mapHoursPerMinute": 2, "battleMinutesPerMinute": 10, "pauseWhenEmpty": true },
+  "session": { "aiStandIn": false },
+  "campaign": { "preset": "carentan" },
+  "ai": { "difficulty": "regular" },
+  "combat": { "playerHealth": null, "casualtyScale": 1.0 },
+  "battle": { "maxFullAI": 24 },
+  "intel": { "spyStrength": 1.0, "spyOnFriends": true },
+  "politics": { "allowDefection": false }
+}

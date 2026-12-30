@@ -1,0 +1,39 @@
+# Rules for coding agents
+
+Read `docs/spec.md` before starting. Work on one milestone task at a time, and don't start work that depends on a milestone whose gate hasn't passed.
+
+## Where things go
+
+| Folder | Contents |
+| --- | --- |
+| `server/` | War server and map-level combat (TypeScript) |
+| `warmap/` | Browser war map (not started) |
+| `battle/` | Unreal project (not started; see `battle/README.md`) |
+| `contracts/` | Messages shared by all three |
+| `data/` | Units, scenarios, combat numbers and settings |
+| `docs/` | Spec and decision records |
+
+## Commands
+
+- `npm run check` runs type checks and tests. It must pass before you commit.
+- `npm run generate` rebuilds `contracts/messages.ts` after a schema change. Never edit that file by hand.
+- `npm run fight -- --runs 1000` shows how a combat change affects the odds.
+
+## Working rules
+
+- One task, one branch, one agent. A different agent reviews it before it merges. Never push to `main`.
+- Only one agent at a time may use the Unreal editor or change its binary files. Lock those files with Git LFS first.
+- Put tuning numbers in `data/`, never in code.
+- The war server owns the war. A battle host owns only the units lent to that battle.
+- Never send a player information their side doesn't have.
+- The same seed and orders must always give the same map-level result. Use `createRandom`, never `Math.random` or the system clock, in game rules.
+- Soldiers are never created or lost from the count: fit + wounded + killed always equals the starting strength.
+- Add a test for every rule and every bug fix.
+- Record major decisions in `docs/decisions/`: the choice, the reason and the rejected options.
+- Log the source and license of every asset. Never copy another game's assets, maps, sounds, names or interface.
+- Never commit passwords, keys or tokens.
+- Keep Unreal's agent connection on the local computer only. It has no login protection.
+
+## A task is done when
+
+Tests pass, new settings are documented, failures are explained in logs, and you have run the feature. Compiling is not enough. In your summary, say what you tested and what you couldn't.
