@@ -11,14 +11,17 @@ The full plan is in [docs/spec.md](docs/spec.md). Coding agents start with [AGEN
 - The four messages that will connect the war map and the Unreal battle
 - Automated tests
 
-There are no graphics yet.
+- The browser war map: you command the Americans against the German AI
+
+There is no first-person battle yet.
 
 ## Run it
 
 You need Node.js 22.18 or later.
 
 ```sh
-npm install                              # needed only for the type checks
+npm install                              # needed once
+npm run map                              # play the war map at http://localhost:3000
 npm run fight                            # play one battle
 npm run fight -- --seed 42               # play a different one
 npm run fight -- --artillery 6           # give the attacker more support
@@ -29,4 +32,6 @@ npm run war -- --plan all --runs 100     # compare the plans over many wars
 npm run check                            # type checks and tests
 ```
 
-Combat numbers are in `data/combat.json`. The Hill 30 fight is in `data/hill-30.json`. The campaign's map and units are in `data/carentan.json`, its rules in `data/war-rules.json`, and the AI plans in `data/plans.json`. All of them are starting guesses for testing, not historical figures.
+`npm run map` also takes `-- --port 4000`, `-- --seed 42` for a repeatable war, and `-- --german-plan defend`. The war is kept in memory: reloading the page keeps it, and stopping the server ends it.
+
+Combat numbers are in `data/combat.json`. The Hill 30 fight is in `data/hill-30.json`. The campaign's map, units and the water drawn on the map are in `data/carentan.json`, its rules in `data/war-rules.json`, and the AI plans in `data/plans.json`. All of them are starting guesses for testing, not historical figures.

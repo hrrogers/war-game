@@ -2,17 +2,29 @@
   "name": "war-game",
   "private": true,
   "type": "module",
-  "engines": { "node": ">=22.18" },
+  "engines": {
+    "node": ">=22.18"
+  },
   "scripts": {
     "fight": "node server/src/cli.ts",
     "war": "node server/src/war-cli.ts",
+    "map": "npm run build && node server/src/web-cli.ts",
+    "map:dev": "vite warmap",
+    "build": "vite build warmap",
     "generate": "node scripts/generate-contracts.ts",
-    "typecheck": "tsc --noEmit",
-    "test": "node --test \"server/test/*.test.ts\"",
+    "typecheck": "tsc --noEmit && tsc --noEmit -p warmap",
+    "test": "node --test \"server/test/*.test.ts\" \"warmap/test/*.test.ts\"",
     "check": "npm run typecheck && npm test"
   },
   "devDependencies": {
     "@types/node": "^22.0.0",
-    "typescript": "^6.0.3"
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-react": "^6.4.0",
+    "maplibre-gl": "^6.23.1",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "typescript": "^6.0.3",
+    "vite": "^8.4.6"
   }
 }

@@ -85,6 +85,30 @@ export type BattleStart = {
   weather: "clear" | "rain" | "fog";
 };
 
+export type PlayerAdvance = {
+  hours: number;
+  stopAtReport: boolean;
+};
+
+export type PlayerAirStrike = {
+  kind: "air_strike";
+  area: string;
+};
+
+export type PlayerOrder = {
+  kind: "order";
+  unitId: string;
+  order: {
+    goal: "seize" | "hold";
+    area: string;
+    deadlineMinutes: number;
+    maxCasualtyShare: number;
+    onFailure: "hold" | "withdraw" | "call_reserve";
+  };
+  startHour?: number;
+  artilleryMissions?: number;
+};
+
 export type WarEvent = {
   schemaVersion: 1;
   messageId: string;

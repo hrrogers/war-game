@@ -1,0 +1,50 @@
+import { averageMorale, fitMen, type SideView, type WarUnit } from "../../server/src/war.ts";
+
+const pad = (value: number) => String(value).padStart(2, "0");
+export const hourText = (hourOfDay: number) => `${pad(hourOfDay)}:00`;
+const dateAt = (view: SideView, hour: number) => new Date(Date.parse(view.briefing.startsAt) + hour * 3_600_000);
+
+export const clock = (view: SideView, hour: number) => hourText(dateAt(view, hour).getUTCHours());
+/** The scenario's times are local French times, stored as if they were UTC. */
+export const dateTime = (view: SideView, hour: number) =>
+  `${dateAt(view, hour).toLocaleDateString("en-US", { month: "long", day: "numeric", timeZone: "UTC" })}, ${clock(view, hour)}`;
+export function isDaylight(view: SideView, hour = view.hour): boolean {
+  const now = dateAt(view, hour).getUTCHours();
+  return now >= view.briefing.daylight.fromHour && now < view.briefing.daylight.toHour;
+}
+
+export const areaName = (view: SideView, id: string) => view.briefing.areas.find((a) => a.id === id)?.name ?? id;
+export const inSentence = (name: string) => name.replace(/^The /, "the ");
+
+/** "1/502" for numbered battalions, as staff maps wrote them. */
+export function shortName(unit: WarUnit): string {
+  const numbered = /^(\d+)\w* Battalion, (\d+)/.exec(unit.name);
+  if (numbered) return `${numbered[1]}/${numbered[2]}`;
+  return unit.name.split(" battalion")[0]!.replace("Armored infantry", "Arm Inf");
+}
+
+export const startMen = (unit: WarUnit) => unit.companies.reduce((total, c) => total + c.start, 0);
+export function ammunition(unit: WarUnit): number {
+  const men = fitMen(unit);
+  return men === 0 ? 0 : Math.round(unit.companies.reduce((total, c) => total + c.ammo * c.fit, 0) / men);
+}
+export const morale = (unit: WarUnit) => Math.round(averageMorale(unit));
+
+export function describe(view: SideView, unit: WarUnit): string {
+  const name = (id: string) => inSentence(areaName(view, id));
+  if (unit.status === "waiting") return `Due ${dateTime(view, unit.arrivesHour)}`;
+  if (unit.status === "destroyed") return "Destroyed";
+  if (unit.status === "captured") return "Captured";
+  const battle = view.battles.find((b) => b.id === unit.battleId);
+  if (battle) return `Fighting at ${name(battle.area)}`;
+  if (unit.pending) return `New orders for ${name(unit.pending.order.area)} arrive at ${clock(view, unit.pending.effectiveHour)}`;
+  if (unit.moving) return `Marching to ${name(unit.moving.to)}, there at ${clock(view, unit.moving.arrivesHour)}`;
+  if (!unit.order) return "Waiting for orders";
+  const { order, startHour } = unit.order;
+  if (order.area === unit.area) return `Holding ${name(order.area)}`;
+  if (order.goal !== "seize") return `Can't reach ${name(order.area)} yet`;
+  if (view.hour < startHour) return `Attacks toward ${name(order.area)} from ${clock(view, startHour)}`;
+  if (view.hour < unit.restUntil) return `Resting until ${clock(view, unit.restUntil)}, then ${name(order.area)}`;
+  if (averageMorale(unit) < view.briefing.minAttackMorale) return "Too shaken to attack";
+  return `Waiting for its turn to attack toward ${name(order.area)}`;
+}
