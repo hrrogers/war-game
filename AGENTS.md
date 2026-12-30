@@ -1,6 +1,15 @@
 # Rules for coding agents
 
-Read `docs/spec.md` before starting. Work on one milestone task at a time, and don't start work that depends on a milestone whose gate hasn't passed.
+Read `docs/spec.md` and `docs/expansion.md` before starting. Where they differ on scope, routes, commanders or build order, the expansion plan wins. Work on one milestone task at a time, and don't start work that depends on a milestone whose gate hasn't passed.
+
+## Who is doing what
+
+Check open pull requests and branches before you start, so two agents don't build the same thing. Use your own branch.
+
+- **Stage 1 of the expansion plan** (Carentan as a hexagon map, path drawing, hour-by-hour fights, commanders who find their own paths) belongs to the branch `claude/project-thread-vn5m39`. Don't build any of it elsewhere, and don't push to that branch.
+- **The war server and the nine-area Carentan map** (pull requests 2 and 3) are finished. Only fix bugs and review comments there. Don't add hexagons or path drawing.
+- **Stages 2 to 4** wait until Harley has played Stage 1.
+- **Anything else** that changes `server/`, `warmap/`, `contracts/` or `data/`: tell Harley what you plan to touch before you start.
 
 ## Where things go
 
@@ -11,7 +20,7 @@ Read `docs/spec.md` before starting. Work on one milestone task at a time, and d
 | `battle/` | Unreal project (not started; see `battle/README.md`) |
 | `contracts/` | Messages shared by all three |
 | `data/` | Units, scenarios, combat numbers and settings |
-| `docs/` | Spec and decision records |
+| `docs/` | Spec, expansion plan and decision records |
 
 ## Commands
 
