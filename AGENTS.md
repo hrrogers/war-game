@@ -1,6 +1,6 @@
 # Rules for coding agents
 
-Read `docs/spec.md` before starting. Work on one milestone task at a time, and don't start work that depends on a milestone whose gate hasn't passed.
+Read `docs/spec.md` and `docs/expansion.md` before starting. Where they differ on scope, routes, commanders or build order, the expansion plan wins. Work on one milestone task at a time, and don't start work that depends on a milestone whose gate hasn't passed.
 
 ## Where things go
 
@@ -11,7 +11,7 @@ Read `docs/spec.md` before starting. Work on one milestone task at a time, and d
 | `battle/` | Unreal project (not started; see `battle/README.md`) |
 | `contracts/` | Messages shared by all three |
 | `data/` | Units, scenarios, combat numbers and settings |
-| `docs/` | Spec and decision records |
+| `docs/` | Spec, expansion plan and decision records |
 
 ## Commands
 
@@ -21,6 +21,13 @@ Read `docs/spec.md` before starting. Work on one milestone task at a time, and d
 - `npm run fight -- --runs 1000` shows how a combat change affects the odds.
 - `npm run war -- --plan all --runs 100` shows how a war rule or AI change affects each plan.
 - `WARS=1000 node --test server/test/simulate.test.ts` runs the milestone 2 gate.
+
+## Who is doing what
+
+Check open pull requests and branches before you start, so two agents don't build the same thing.
+
+- **Stage 1 of the expansion plan** (Carentan as a hexagon map, path drawing, hour-by-hour fights, commanders who find their own paths) belongs to the branch `claude/project-thread-vn5m39`. Don't start it elsewhere.
+- **Stages 2 to 4** wait until Harley has played Stage 1.
 
 ## Working rules
 

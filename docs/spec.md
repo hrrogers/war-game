@@ -2,6 +2,8 @@
 
 Dec 30, 2026 · Harley Rogers
 
+> **The scope has grown.** [expansion.md](expansion.md) adds drawn paths, a map of all Europe and independent commanders. Where the two differ on scope, routes, commanders or build order, follow the expansion plan.
+
 The proof of concept is one battle, Carentan in June 1944, playable from the war map down to first person, where each level visibly changes the others.
 
 ## What it must prove
