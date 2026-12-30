@@ -1,0 +1,127 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "BattleCheckpoint",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schemaVersion",
+    "messageId",
+    "type",
+    "battleId",
+    "sequence",
+    "elapsedMinutes",
+    "units",
+    "groundHeldBy",
+    "supportUsed"
+  ],
+  "properties": {
+    "schemaVersion": {
+      "type": "integer",
+      "const": 1
+    },
+    "messageId": {
+      "type": "string",
+      "minLength": 1
+    },
+    "type": {
+      "type": "string",
+      "const": "BattleCheckpoint"
+    },
+    "battleId": {
+      "type": "string",
+      "minLength": 1
+    },
+    "sequence": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "elapsedMinutes": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "units": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "unitId",
+          "fit",
+          "wounded",
+          "killed",
+          "ammo",
+          "morale"
+        ],
+        "properties": {
+          "unitId": {
+            "type": "string",
+            "minLength": 1
+          },
+          "fit": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "wounded": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "killed": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "ammo": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 100
+          },
+          "morale": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 100
+          }
+        }
+      }
+    },
+    "groundHeldBy": {
+      "type": "string",
+      "enum": [
+        "american",
+        "german"
+      ]
+    },
+    "supportUsed": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "side",
+          "kind",
+          "missions"
+        ],
+        "properties": {
+          "side": {
+            "type": "string",
+            "enum": [
+              "american",
+              "german"
+            ]
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "artillery",
+              "air_strike",
+              "tanks",
+              "medics"
+            ]
+          },
+          "missions": {
+            "type": "integer",
+            "minimum": 0
+          }
+        }
+      }
+    }
+  }
+}

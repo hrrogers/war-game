@@ -1,0 +1,17 @@
+{
+  "name": "war-game",
+  "private": true,
+  "type": "module",
+  "engines": { "node": ">=22.18" },
+  "scripts": {
+    "fight": "node server/src/cli.ts",
+    "generate": "node scripts/generate-contracts.ts",
+    "typecheck": "tsc --noEmit",
+    "test": "node --test \"server/test/*.test.ts\"",
+    "check": "npm run typecheck && npm test"
+  },
+  "devDependencies": {
+    "@types/node": "^22.0.0",
+    "typescript": "^6.0.3"
+  }
+}

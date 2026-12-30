@@ -1,0 +1,208 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "BattleStart",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schemaVersion",
+    "messageId",
+    "type",
+    "battleId",
+    "seed",
+    "map",
+    "startsAt",
+    "attacker",
+    "units",
+    "support",
+    "orders",
+    "weather"
+  ],
+  "properties": {
+    "schemaVersion": {
+      "type": "integer",
+      "const": 1
+    },
+    "messageId": {
+      "type": "string",
+      "minLength": 1
+    },
+    "type": {
+      "type": "string",
+      "const": "BattleStart"
+    },
+    "battleId": {
+      "type": "string",
+      "minLength": 1
+    },
+    "seed": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "map": {
+      "type": "string",
+      "minLength": 1
+    },
+    "startsAt": {
+      "type": "string",
+      "minLength": 1
+    },
+    "attacker": {
+      "type": "string",
+      "enum": [
+        "american",
+        "german"
+      ]
+    },
+    "units": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "unitId",
+          "name",
+          "side",
+          "men",
+          "ammo",
+          "morale"
+        ],
+        "properties": {
+          "unitId": {
+            "type": "string",
+            "minLength": 1
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1
+          },
+          "side": {
+            "type": "string",
+            "enum": [
+              "american",
+              "german"
+            ]
+          },
+          "men": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "ammo": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 100
+          },
+          "morale": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 100
+          }
+        }
+      }
+    },
+    "support": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "side",
+          "kind",
+          "missions"
+        ],
+        "properties": {
+          "side": {
+            "type": "string",
+            "enum": [
+              "american",
+              "german"
+            ]
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "artillery",
+              "air_strike",
+              "tanks",
+              "medics"
+            ]
+          },
+          "missions": {
+            "type": "integer",
+            "minimum": 0
+          }
+        }
+      }
+    },
+    "orders": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "side",
+          "order"
+        ],
+        "properties": {
+          "side": {
+            "type": "string",
+            "enum": [
+              "american",
+              "german"
+            ]
+          },
+          "order": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "goal",
+              "area",
+              "deadlineMinutes",
+              "maxCasualtyShare",
+              "onFailure"
+            ],
+            "properties": {
+              "goal": {
+                "type": "string",
+                "enum": [
+                  "seize",
+                  "hold",
+                  "delay",
+                  "withdraw"
+                ]
+              },
+              "area": {
+                "type": "string",
+                "minLength": 1
+              },
+              "deadlineMinutes": {
+                "type": "integer",
+                "minimum": 1
+              },
+              "maxCasualtyShare": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 1
+              },
+              "onFailure": {
+                "type": "string",
+                "enum": [
+                  "hold",
+                  "withdraw",
+                  "call_reserve"
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    "weather": {
+      "type": "string",
+      "enum": [
+        "clear",
+        "rain",
+        "fog"
+      ]
+    }
+  }
+}

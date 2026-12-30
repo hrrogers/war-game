@@ -1,0 +1,33 @@
+{
+  "version": 1,
+  "tickMinutes": 5,
+  "startDistanceMeters": 800,
+  "maxFireRangeMeters": 800,
+  "advanceMetersPerTick": 45,
+  "closeCombatMeters": 50,
+  "closeCombatMultiplier": 2.0,
+  "minRangeEffect": 0.15,
+  "casualtiesPerManPerTick": 0.026,
+  "fireVariation": 0.4,
+  "companyVariation": 0.35,
+  "killedShare": 0.27,
+  "attackerExposure": 1.0,
+  "suppressionPerHitShare": 9.0,
+  "suppressionRecovery": 0.7,
+  "suppressionFirePenalty": 0.65,
+  "ammoPerFiringTick": 4,
+  "ammoResupplyPerTick": 2.5,
+  "lowAmmo": 15,
+  "lowAmmoFireRate": 0.5,
+  "moraleLossPerCasualtyShare": 130,
+  "moraleLossPerSuppression": 1.2,
+  "moraleRecovery": 1.0,
+  "breakMorale": 25,
+  "artillery": {
+    "earliestTick": 3,
+    "ticksBetweenMissions": 3,
+    "suppression": 0.55,
+    "casualtyShare": 0.05,
+    "safeDistanceMeters": 150
+  }
+}
