@@ -60,7 +60,7 @@ export type CombatRules = {
   };
 };
 
-export type Settings = { combat: { casualtyScale: number } };
+export type Settings = { clock: ClockSettings; session: { aiStandIn: boolean }; combat: { casualtyScale: number } };
 
 function load<T>(file: string): T {
   return JSON.parse(readFileSync(new URL(`../../data/${file}`, import.meta.url), "utf8")) as T;
@@ -69,3 +69,81 @@ function load<T>(file: string): T {
 export const loadScenario = (): Scenario => load("hill-30.json");
 export const loadRules = (): CombatRules => load("combat.json");
 export const loadSettings = (): Settings => load("settings.json");
+
+export type ReinforcementSetup = { entry: string; earliestHour: number };
+export type WarUnitSetup = {
+  id: string;
+  name: string;
+  side: Side;
+  /** Starting area. Units without one arrive later, as described by `reinforcement`. */
+  area?: string;
+  reinforcement?: ReinforcementSetup;
+  ammoReserve: number;
+  companies: CompanySetup[];
+};
+export type AreaSetup = {
+  id: string;
+  name: string;
+  controller: Side;
+  /** Share of incoming fire that defenders here avoid, from 0 to 1. */
+  defenderCover: number;
+  /** The most battalions each side can fit into one battle here. */
+  frontage: number;
+};
+export type Campaign = {
+  version: number;
+  name: string;
+  note: string;
+  startsAt: string;
+  durationHours: number;
+  /** Whoever holds this area when time runs out wins. */
+  objective: string;
+  areas: AreaSetup[];
+  /** `attackLimit` is the most battalions that can attack along this approach at once. */
+  links: Array<{ between: [string, string]; hours: number; attackLimit: number }>;
+  sides: Record<Side, { supplySources: string[]; support: { artilleryPerDay: number; airStrikesPerDay: number } }>;
+  units: WarUnitSetup[];
+};
+
+export type WarRules = {
+  version: number;
+  orderDelayHours: number;
+  restHoursAfterBattle: number;
+  /** After a failed attack, fresh battalions need this long to move up and try again. */
+  hoursBetweenAttacks: number;
+  battleDeadlineMinutes: number;
+  refillHour: number;
+  daylight: { fromHour: number; toHour: number };
+  supply: { reservePerHour: number; companyAmmoPerHour: number };
+  moraleRecoveryPerHour: number;
+  moraleRecoveryCutOffPerHour: number;
+  restedMorale: number;
+  minAttackMorale: number;
+  /** Cover lost by defenders for each extra direction they are attacked from. */
+  flankCoverLoss: number;
+  /** Cover missing from a position that has just been captured. It returns over `digInHours`. */
+  newPositionCoverLoss: number;
+  digInHours: number;
+  minCover: number;
+  retreatMoraleLoss: number;
+  airStrike: { casualtyShare: number; moraleLoss: number; reinforcementDelayHours: number };
+  reinforcementMaxDelayHours: number;
+  reportRounding: number;
+  ai: {
+    thinkEveryHours: number;
+    attackRatio: number;
+    assumedEnemyMen: number;
+    maxCasualtyShareAttack: number;
+    maxCasualtyShareDefend: number;
+    artilleryPerAttack: number;
+    artilleryPerDefense: number;
+  };
+};
+
+export type Plan = { name: string; groups: Array<{ units: string[]; route: string[]; hold: string }> };
+export type Plans = Record<Side, Record<string, Plan>>;
+export type ClockSettings = { mapHoursPerMinute: number; battleMinutesPerMinute: number; pauseWhenEmpty: boolean };
+
+export const loadCampaign = (): Campaign => load("carentan.json");
+export const loadWarRules = (): WarRules => load("war-rules.json");
+export const loadPlans = (): Plans => load("plans.json");

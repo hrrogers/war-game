@@ -1,0 +1,295 @@
+{
+  "version": 1,
+  "name": "Carentan, June 1944",
+  "note": "Placeholder strengths, arrival times, distances and terrain values for testing. These are not historical returns.",
+  "startsAt": "1944-06-09T22:00:00Z",
+  "durationHours": 104,
+  "objective": "carentan",
+  "areas": [
+    {"id": "saint-come-du-mont", "name": "Saint-Côme-du-Mont", "controller": "american", "defenderCover": 0.6, "frontage": 3},
+    {"id": "brevands", "name": "Brévands", "controller": "american", "defenderCover": 0.6, "frontage": 3},
+    {"id": "causeway", "name": "The causeway", "controller": "german", "defenderCover": 0.75, "frontage": 1},
+    {"id": "ingouf-farm", "name": "Ingouf Farm", "controller": "german", "defenderCover": 0.7, "frontage": 1},
+    {"id": "river-crossing", "name": "Lower Douve crossing", "controller": "german", "defenderCover": 0.65, "frontage": 2},
+    {"id": "hill-30", "name": "Hill 30", "controller": "german", "defenderCover": 0.7, "frontage": 2},
+    {"id": "carentan", "name": "Carentan", "controller": "german", "defenderCover": 0.84, "frontage": 3},
+    {"id": "southwest-road", "name": "Southwest road", "controller": "german", "defenderCover": 0.65, "frontage": 2},
+    {"id": "periers-road", "name": "Périers road", "controller": "german", "defenderCover": 0.6, "frontage": 3}
+  ],
+  "links": [
+    {"between": ["saint-come-du-mont", "brevands"], "hours": 4, "attackLimit": 2},
+    {"between": ["saint-come-du-mont", "causeway"], "hours": 2, "attackLimit": 1},
+    {"between": ["causeway", "ingouf-farm"], "hours": 1, "attackLimit": 1},
+    {"between": ["ingouf-farm", "carentan"], "hours": 2, "attackLimit": 1},
+    {"between": ["ingouf-farm", "hill-30"], "hours": 2, "attackLimit": 2},
+    {"between": ["hill-30", "carentan"], "hours": 1, "attackLimit": 2},
+    {"between": ["hill-30", "southwest-road"], "hours": 2, "attackLimit": 2},
+    {"between": ["carentan", "southwest-road"], "hours": 2, "attackLimit": 2},
+    {"between": ["brevands", "river-crossing"], "hours": 3, "attackLimit": 1},
+    {"between": ["river-crossing", "carentan"], "hours": 3, "attackLimit": 1},
+    {"between": ["southwest-road", "periers-road"], "hours": 4, "attackLimit": 2}
+  ],
+  "sides": {
+    "american": {"supplySources": ["saint-come-du-mont", "brevands"], "support": {"artilleryPerDay": 10, "airStrikesPerDay": 3}},
+    "german": {"supplySources": ["periers-road"], "support": {"artilleryPerDay": 4, "airStrikesPerDay": 0}}
+  },
+  "units": [
+    {
+      "id": "us-502-1",
+      "name": "1st Battalion, 502nd Parachute Infantry",
+      "side": "american",
+      "area": "saint-come-du-mont",
+      "ammoReserve": 260,
+      "companies": [
+        {"id": "us-502-1-a", "name": "A Company", "men": 110, "firepower": 1.0, "morale": 85, "ammo": 100},
+        {"id": "us-502-1-b", "name": "B Company", "men": 110, "firepower": 1.0, "morale": 85, "ammo": 100},
+        {"id": "us-502-1-c", "name": "C Company", "men": 110, "firepower": 1.0, "morale": 85, "ammo": 100},
+        {"id": "us-502-1-hq", "name": "Headquarters Company", "men": 82, "firepower": 1.5, "morale": 85, "ammo": 100}
+      ]
+    },
+    {
+      "id": "us-502-2",
+      "name": "2nd Battalion, 502nd Parachute Infantry",
+      "side": "american",
+      "area": "saint-come-du-mont",
+      "ammoReserve": 260,
+      "companies": [
+        {"id": "us-502-2-d", "name": "D Company", "men": 110, "firepower": 1.0, "morale": 85, "ammo": 100},
+        {"id": "us-502-2-e", "name": "E Company", "men": 110, "firepower": 1.0, "morale": 85, "ammo": 100},
+        {"id": "us-502-2-f", "name": "F Company", "men": 110, "firepower": 1.0, "morale": 85, "ammo": 100},
+        {"id": "us-502-2-hq", "name": "Headquarters Company", "men": 82, "firepower": 1.5, "morale": 85, "ammo": 100}
+      ]
+    },
+    {
+      "id": "us-502-3",
+      "name": "3rd Battalion, 502nd Parachute Infantry",
+      "side": "american",
+      "area": "saint-come-du-mont",
+      "ammoReserve": 260,
+      "companies": [
+        {"id": "us-502-3-g", "name": "G Company", "men": 110, "firepower": 1.0, "morale": 85, "ammo": 100},
+        {"id": "us-502-3-h", "name": "H Company", "men": 110, "firepower": 1.0, "morale": 85, "ammo": 100},
+        {"id": "us-502-3-i", "name": "I Company", "men": 110, "firepower": 1.0, "morale": 85, "ammo": 100},
+        {"id": "us-502-3-hq", "name": "Headquarters Company", "men": 82, "firepower": 1.5, "morale": 85, "ammo": 100}
+      ]
+    },
+    {
+      "id": "us-506-1",
+      "name": "1st Battalion, 506th Parachute Infantry",
+      "side": "american",
+      "area": "saint-come-du-mont",
+      "ammoReserve": 260,
+      "companies": [
+        {"id": "us-506-1-a", "name": "A Company", "men": 110, "firepower": 1.0, "morale": 85, "ammo": 100},
+        {"id": "us-506-1-b", "name": "B Company", "men": 110, "firepower": 1.0, "morale": 85, "ammo": 100},
+        {"id": "us-506-1-c", "name": "C Company", "men": 110, "firepower": 1.0, "morale": 85, "ammo": 100},
+        {"id": "us-506-1-hq", "name": "Headquarters Company", "men": 82, "firepower": 1.5, "morale": 85, "ammo": 100}
+      ]
+    },
+    {
+      "id": "us-506-2",
+      "name": "2nd Battalion, 506th Parachute Infantry",
+      "side": "american",
+      "area": "saint-come-du-mont",
+      "ammoReserve": 260,
+      "companies": [
+        {"id": "us-506-2-d", "name": "D Company", "men": 110, "firepower": 1.0, "morale": 85, "ammo": 100},
+        {"id": "us-506-2-e", "name": "E Company", "men": 110, "firepower": 1.0, "morale": 85, "ammo": 100},
+        {"id": "us-506-2-f", "name": "F Company", "men": 110, "firepower": 1.0, "morale": 85, "ammo": 100},
+        {"id": "us-506-2-hq", "name": "Headquarters Company", "men": 82, "firepower": 1.5, "morale": 85, "ammo": 100}
+      ]
+    },
+    {
+      "id": "us-506-3",
+      "name": "3rd Battalion, 506th Parachute Infantry",
+      "side": "american",
+      "area": "saint-come-du-mont",
+      "ammoReserve": 260,
+      "companies": [
+        {"id": "us-506-3-g", "name": "G Company", "men": 110, "firepower": 1.0, "morale": 85, "ammo": 100},
+        {"id": "us-506-3-h", "name": "H Company", "men": 110, "firepower": 1.0, "morale": 85, "ammo": 100},
+        {"id": "us-506-3-i", "name": "I Company", "men": 110, "firepower": 1.0, "morale": 85, "ammo": 100},
+        {"id": "us-506-3-hq", "name": "Headquarters Company", "men": 82, "firepower": 1.5, "morale": 85, "ammo": 100}
+      ]
+    },
+    {
+      "id": "us-501-1",
+      "name": "1st Battalion, 501st Parachute Infantry",
+      "side": "american",
+      "area": "brevands",
+      "ammoReserve": 260,
+      "companies": [
+        {"id": "us-501-1-a", "name": "A Company", "men": 105, "firepower": 1.0, "morale": 85, "ammo": 100},
+        {"id": "us-501-1-b", "name": "B Company", "men": 105, "firepower": 1.0, "morale": 85, "ammo": 100},
+        {"id": "us-501-1-c", "name": "C Company", "men": 105, "firepower": 1.0, "morale": 85, "ammo": 100},
+        {"id": "us-501-1-hq", "name": "Headquarters Company", "men": 78, "firepower": 1.5, "morale": 85, "ammo": 100}
+      ]
+    },
+    {
+      "id": "us-501-2",
+      "name": "2nd Battalion, 501st Parachute Infantry",
+      "side": "american",
+      "area": "brevands",
+      "ammoReserve": 260,
+      "companies": [
+        {"id": "us-501-2-d", "name": "D Company", "men": 105, "firepower": 1.0, "morale": 85, "ammo": 100},
+        {"id": "us-501-2-e", "name": "E Company", "men": 105, "firepower": 1.0, "morale": 85, "ammo": 100},
+        {"id": "us-501-2-f", "name": "F Company", "men": 105, "firepower": 1.0, "morale": 85, "ammo": 100},
+        {"id": "us-501-2-hq", "name": "Headquarters Company", "men": 78, "firepower": 1.5, "morale": 85, "ammo": 100}
+      ]
+    },
+    {
+      "id": "us-501-3",
+      "name": "3rd Battalion, 501st Parachute Infantry",
+      "side": "american",
+      "area": "brevands",
+      "ammoReserve": 260,
+      "companies": [
+        {"id": "us-501-3-g", "name": "G Company", "men": 105, "firepower": 1.0, "morale": 85, "ammo": 100},
+        {"id": "us-501-3-h", "name": "H Company", "men": 105, "firepower": 1.0, "morale": 85, "ammo": 100},
+        {"id": "us-501-3-i", "name": "I Company", "men": 105, "firepower": 1.0, "morale": 85, "ammo": 100},
+        {"id": "us-501-3-hq", "name": "Headquarters Company", "men": 78, "firepower": 1.5, "morale": 85, "ammo": 100}
+      ]
+    },
+    {
+      "id": "us-327-1",
+      "name": "1st Battalion, 327th Glider Infantry",
+      "side": "american",
+      "area": "brevands",
+      "ammoReserve": 260,
+      "companies": [
+        {"id": "us-327-1-a", "name": "A Company", "men": 125, "firepower": 1.0, "morale": 85, "ammo": 100},
+        {"id": "us-327-1-b", "name": "B Company", "men": 125, "firepower": 1.0, "morale": 85, "ammo": 100},
+        {"id": "us-327-1-c", "name": "C Company", "men": 125, "firepower": 1.0, "morale": 85, "ammo": 100},
+        {"id": "us-327-1-hq", "name": "Headquarters Company", "men": 93, "firepower": 1.5, "morale": 85, "ammo": 100}
+      ]
+    },
+    {
+      "id": "us-327-2",
+      "name": "2nd Battalion, 327th Glider Infantry",
+      "side": "american",
+      "area": "brevands",
+      "ammoReserve": 260,
+      "companies": [
+        {"id": "us-327-2-e", "name": "E Company", "men": 125, "firepower": 1.0, "morale": 85, "ammo": 100},
+        {"id": "us-327-2-f", "name": "F Company", "men": 125, "firepower": 1.0, "morale": 85, "ammo": 100},
+        {"id": "us-327-2-g", "name": "G Company", "men": 125, "firepower": 1.0, "morale": 85, "ammo": 100},
+        {"id": "us-327-2-hq", "name": "Headquarters Company", "men": 93, "firepower": 1.5, "morale": 85, "ammo": 100}
+      ]
+    },
+    {
+      "id": "us-327-3",
+      "name": "3rd Battalion, 327th Glider Infantry",
+      "side": "american",
+      "area": "brevands",
+      "ammoReserve": 260,
+      "companies": [
+        {"id": "us-327-3-h", "name": "H Company", "men": 125, "firepower": 1.0, "morale": 85, "ammo": 100},
+        {"id": "us-327-3-i", "name": "I Company", "men": 125, "firepower": 1.0, "morale": 85, "ammo": 100},
+        {"id": "us-327-3-k", "name": "K Company", "men": 125, "firepower": 1.0, "morale": 85, "ammo": 100},
+        {"id": "us-327-3-hq", "name": "Headquarters Company", "men": 93, "firepower": 1.5, "morale": 85, "ammo": 100}
+      ]
+    },
+    {
+      "id": "us-cca-tank",
+      "name": "Tank battalion, Combat Command A",
+      "side": "american",
+      "reinforcement": {"entry": "saint-come-du-mont", "earliestHour": 72},
+      "ammoReserve": 300,
+      "companies": [
+        {"id": "us-cca-tank-d", "name": "D Company (tanks)", "men": 80, "firepower": 4.0, "morale": 90, "ammo": 100},
+        {"id": "us-cca-tank-e", "name": "E Company (tanks)", "men": 80, "firepower": 4.0, "morale": 90, "ammo": 100},
+        {"id": "us-cca-tank-f", "name": "F Company (tanks)", "men": 80, "firepower": 4.0, "morale": 90, "ammo": 100}
+      ]
+    },
+    {
+      "id": "us-cca-inf",
+      "name": "Armored infantry battalion, Combat Command A",
+      "side": "american",
+      "reinforcement": {"entry": "saint-come-du-mont", "earliestHour": 74},
+      "ammoReserve": 300,
+      "companies": [
+        {"id": "us-cca-inf-a", "name": "A Company", "men": 160, "firepower": 1.2, "morale": 88, "ammo": 100},
+        {"id": "us-cca-inf-b", "name": "B Company", "men": 160, "firepower": 1.2, "morale": 88, "ammo": 100},
+        {"id": "us-cca-inf-c", "name": "C Company", "men": 160, "firepower": 1.2, "morale": 88, "ammo": 100}
+      ]
+    },
+    {
+      "id": "de-fjr6-2",
+      "name": "2nd Battalion, 6th Parachute Regiment",
+      "side": "german",
+      "area": "carentan",
+      "ammoReserve": 220,
+      "companies": [
+        {"id": "de-fjr6-2-5", "name": "5th Company", "men": 125, "firepower": 1.15, "morale": 82, "ammo": 85},
+        {"id": "de-fjr6-2-6", "name": "6th Company", "men": 125, "firepower": 1.15, "morale": 82, "ammo": 85},
+        {"id": "de-fjr6-2-7", "name": "7th Company", "men": 125, "firepower": 1.15, "morale": 82, "ammo": 85},
+        {"id": "de-fjr6-2-8", "name": "8th Company (machine guns)", "men": 90, "firepower": 2.0, "morale": 82, "ammo": 85}
+      ]
+    },
+    {
+      "id": "de-fjr6-3",
+      "name": "3rd Battalion, 6th Parachute Regiment",
+      "side": "german",
+      "area": "ingouf-farm",
+      "ammoReserve": 220,
+      "companies": [
+        {"id": "de-fjr6-3-9", "name": "9th Company", "men": 125, "firepower": 1.15, "morale": 82, "ammo": 85},
+        {"id": "de-fjr6-3-10", "name": "10th Company", "men": 125, "firepower": 1.15, "morale": 82, "ammo": 85},
+        {"id": "de-fjr6-3-11", "name": "11th Company", "men": 125, "firepower": 1.15, "morale": 82, "ammo": 85},
+        {"id": "de-fjr6-3-12", "name": "12th Company (machine guns)", "men": 90, "firepower": 2.0, "morale": 82, "ammo": 85}
+      ]
+    },
+    {
+      "id": "de-ss37-1",
+      "name": "1st Battalion, 37th SS Panzergrenadier Regiment",
+      "side": "german",
+      "reinforcement": {"entry": "periers-road", "earliestHour": 60},
+      "ammoReserve": 260,
+      "companies": [
+        {"id": "de-ss37-1-1", "name": "Company 1", "men": 150, "firepower": 1.15, "morale": 80, "ammo": 100},
+        {"id": "de-ss37-1-2", "name": "Company 2", "men": 150, "firepower": 1.15, "morale": 80, "ammo": 100},
+        {"id": "de-ss37-1-3", "name": "Company 3", "men": 150, "firepower": 1.15, "morale": 80, "ammo": 100},
+        {"id": "de-ss37-1-4", "name": "Company 4", "men": 150, "firepower": 1.15, "morale": 80, "ammo": 100}
+      ]
+    },
+    {
+      "id": "de-ss37-2",
+      "name": "2nd Battalion, 37th SS Panzergrenadier Regiment",
+      "side": "german",
+      "reinforcement": {"entry": "periers-road", "earliestHour": 64},
+      "ammoReserve": 260,
+      "companies": [
+        {"id": "de-ss37-2-1", "name": "Company 1", "men": 150, "firepower": 1.15, "morale": 80, "ammo": 100},
+        {"id": "de-ss37-2-2", "name": "Company 2", "men": 150, "firepower": 1.15, "morale": 80, "ammo": 100},
+        {"id": "de-ss37-2-3", "name": "Company 3", "men": 150, "firepower": 1.15, "morale": 80, "ammo": 100},
+        {"id": "de-ss37-2-4", "name": "Company 4", "men": 150, "firepower": 1.15, "morale": 80, "ammo": 100}
+      ]
+    },
+    {
+      "id": "de-ss37-3",
+      "name": "3rd Battalion, 37th SS Panzergrenadier Regiment",
+      "side": "german",
+      "reinforcement": {"entry": "periers-road", "earliestHour": 68},
+      "ammoReserve": 260,
+      "companies": [
+        {"id": "de-ss37-3-1", "name": "Company 1", "men": 150, "firepower": 1.15, "morale": 80, "ammo": 100},
+        {"id": "de-ss37-3-2", "name": "Company 2", "men": 150, "firepower": 1.15, "morale": 80, "ammo": 100},
+        {"id": "de-ss37-3-3", "name": "Company 3", "men": 150, "firepower": 1.15, "morale": 80, "ammo": 100},
+        {"id": "de-ss37-3-4", "name": "Company 4", "men": 150, "firepower": 1.15, "morale": 80, "ammo": 100}
+      ]
+    },
+    {
+      "id": "de-ss17-ag",
+      "name": "Assault gun battalion, 17th SS Panzergrenadier Division",
+      "side": "german",
+      "reinforcement": {"entry": "periers-road", "earliestHour": 68},
+      "ammoReserve": 260,
+      "companies": [
+        {"id": "de-ss17-ag-1", "name": "Assault gun company 1", "men": 60, "firepower": 4.0, "morale": 82, "ammo": 100},
+        {"id": "de-ss17-ag-2", "name": "Assault gun company 2", "men": 60, "firepower": 4.0, "morale": 82, "ammo": 100},
+        {"id": "de-ss17-ag-3", "name": "Assault gun company 3", "men": 60, "firepower": 4.0, "morale": 82, "ammo": 100}
+      ]
+    }
+  ]
+}

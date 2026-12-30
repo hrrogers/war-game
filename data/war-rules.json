@@ -1,0 +1,31 @@
+{
+  "version": 1,
+  "orderDelayHours": 1,
+  "restHoursAfterBattle": 8,
+  "hoursBetweenAttacks": 8,
+  "battleDeadlineMinutes": 240,
+  "refillHour": 6,
+  "daylight": {"fromHour": 6, "toHour": 22},
+  "supply": {"reservePerHour": 12, "companyAmmoPerHour": 6},
+  "moraleRecoveryPerHour": 1.2,
+  "moraleRecoveryCutOffPerHour": 0.2,
+  "restedMorale": 85,
+  "minAttackMorale": 50,
+  "flankCoverLoss": 0.08,
+  "newPositionCoverLoss": 0.4,
+  "digInHours": 72,
+  "minCover": 0.3,
+  "retreatMoraleLoss": 10,
+  "airStrike": {"casualtyShare": 0.05, "moraleLoss": 8, "reinforcementDelayHours": 4},
+  "reinforcementMaxDelayHours": 12,
+  "reportRounding": 100,
+  "ai": {
+    "thinkEveryHours": 3,
+    "attackRatio": 1.2,
+    "assumedEnemyMen": 400,
+    "maxCasualtyShareAttack": 0.35,
+    "maxCasualtyShareDefend": 0.5,
+    "artilleryPerAttack": 4,
+    "artilleryPerDefense": 2
+  }
+}

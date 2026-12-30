@@ -5,6 +5,7 @@
   "engines": { "node": ">=22.18" },
   "scripts": {
     "fight": "node server/src/cli.ts",
+    "war": "node server/src/war-cli.ts",
     "generate": "node scripts/generate-contracts.ts",
     "typecheck": "tsc --noEmit",
     "test": "node --test \"server/test/*.test.ts\"",

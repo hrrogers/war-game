@@ -55,7 +55,14 @@ function casualtyShare(force: Force): number {
 
 export type BattleOptions = { seed: number; battleId?: string; casualtyScale?: number };
 
+/** The shared result, plus the supplies each side has left, which only the war server needs. */
+export type BattleReport = { result: BattleResult; attackerReserve: number; defenderReserve: number };
+
 export function fightBattle(scenario: Scenario, rules: CombatRules, options: BattleOptions): BattleResult {
+  return runBattle(scenario, rules, options).result;
+}
+
+export function runBattle(scenario: Scenario, rules: CombatRules, options: BattleOptions): BattleReport {
   const random = createRandom(options.seed);
   const battleId = options.battleId ?? `${scenario.map}-${options.seed}`;
   const scale = options.casualtyScale ?? 1;
@@ -191,7 +198,7 @@ export function fightBattle(scenario: Scenario, rules: CombatRules, options: Bat
   if (outcome === "stalemate") log("The deadline passes with both sides still fighting.");
 
   const round = (value: number) => Math.round(value * 10) / 10;
-  return {
+  const result: BattleResult = {
     schemaVersion: 1,
     messageId: `${battleId}-result`,
     type: "BattleResult",
@@ -207,4 +214,5 @@ export function fightBattle(scenario: Scenario, rules: CombatRules, options: Bat
     })),
     events,
   };
+  return { result, attackerReserve: attacker.reserve, defenderReserve: defender.reserve };
 }
