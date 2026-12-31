@@ -1,0 +1,59 @@
+{
+  "version": 1,
+  "note": "Each group takes the areas on its route in order, then holds its last position.",
+  "american": {
+    "causeway": {
+      "name": "Force the causeway",
+      "groups": [
+        {"units": ["us-502-1", "us-502-2", "us-502-3"], "route": ["causeway", "ingouf-farm", "carentan"], "hold": "carentan"},
+        {"units": ["us-506-1", "us-506-2", "us-506-3"], "route": ["causeway", "ingouf-farm", "carentan"], "hold": "hill-30"},
+        {"units": ["us-501-1", "us-501-2", "us-501-3", "us-327-1", "us-327-2", "us-327-3"], "route": [], "hold": "brevands"},
+        {"units": ["us-cca-tank", "us-cca-inf"], "route": ["carentan"], "hold": "carentan"}
+      ]
+    },
+    "river": {
+      "name": "Cross the river to the northeast",
+      "groups": [
+        {"units": ["us-327-1", "us-327-2", "us-327-3"], "route": ["river-crossing", "carentan"], "hold": "carentan"},
+        {"units": ["us-501-1", "us-501-2", "us-501-3"], "route": ["river-crossing", "carentan"], "hold": "carentan"},
+        {"units": ["us-502-1", "us-502-2", "us-502-3", "us-506-1", "us-506-2", "us-506-3"], "route": [], "hold": "saint-come-du-mont"},
+        {"units": ["us-cca-tank", "us-cca-inf"], "route": ["carentan"], "hold": "carentan"}
+      ]
+    },
+    "both": {
+      "name": "Attack from both directions",
+      "groups": [
+        {"units": ["us-502-1", "us-502-2", "us-502-3"], "route": ["causeway", "ingouf-farm", "carentan"], "hold": "carentan"},
+        {"units": ["us-506-1", "us-506-2", "us-506-3"], "route": ["causeway", "ingouf-farm", "carentan"], "hold": "hill-30"},
+        {"units": ["us-327-1", "us-327-2", "us-327-3", "us-501-1", "us-501-2", "us-501-3"], "route": ["river-crossing", "carentan"], "hold": "carentan"},
+        {"units": ["us-cca-tank", "us-cca-inf"], "route": ["carentan"], "hold": "carentan"}
+      ]
+    },
+    "hill_first": {
+      "name": "Take Hill 30 first",
+      "groups": [
+        {"units": ["us-502-1", "us-502-2", "us-502-3"], "route": ["causeway", "ingouf-farm", "hill-30", "carentan"], "hold": "carentan"},
+        {"units": ["us-506-1", "us-506-2", "us-506-3"], "route": ["causeway", "ingouf-farm", "hill-30"], "hold": "hill-30"},
+        {"units": ["us-327-1", "us-327-2", "us-327-3", "us-501-1", "us-501-2", "us-501-3"], "route": ["river-crossing", "carentan"], "hold": "carentan"},
+        {"units": ["us-cca-tank", "us-cca-inf"], "route": ["carentan"], "hold": "carentan"}
+      ]
+    }
+  },
+  "german": {
+    "counterattack": {
+      "name": "Hold, then counterattack",
+      "groups": [
+        {"units": ["de-fjr6-2"], "route": ["carentan"], "hold": "carentan"},
+        {"units": ["de-fjr6-3"], "route": [], "hold": "ingouf-farm"},
+        {"units": ["de-ss37-1", "de-ss37-2", "de-ss37-3", "de-ss17-ag"], "route": ["hill-30", "carentan"], "hold": "carentan"}
+      ]
+    },
+    "defend": {
+      "name": "Hold to the last",
+      "groups": [
+        {"units": ["de-fjr6-2", "de-fjr6-3"], "route": [], "hold": "carentan"},
+        {"units": ["de-ss37-1", "de-ss37-2", "de-ss37-3", "de-ss17-ag"], "route": ["carentan"], "hold": "carentan"}
+      ]
+    }
+  }
+}

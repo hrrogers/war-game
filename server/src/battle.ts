@@ -1,6 +1,6 @@
 // Map-level combat: one battalion attacks another. Used for battles nobody is playing.
 import type { BattleResult } from "../../contracts/messages.ts";
-import type { BattalionSetup, CombatRules, Scenario } from "./data.ts";
+import type { BattalionSetup, CombatRules, Scenario, Side } from "./data.ts";
 import { createRandom } from "./random.ts";
 
 type Company = {
@@ -55,13 +55,27 @@ function casualtyShare(force: Force): number {
 
 export type BattleOptions = { seed: number; battleId?: string; casualtyScale?: number };
 
+/** The shared result, plus details only the war server needs. */
+export type BattleReport = {
+  result: BattleResult;
+  /** Supplies each side has left. */
+  attackerReserve: number; defenderReserve: number;
+  /** The minute each artillery mission was fired. */
+  artilleryMinutes: Record<Side, number[]>;
+};
+
 export function fightBattle(scenario: Scenario, rules: CombatRules, options: BattleOptions): BattleResult {
+  return runBattle(scenario, rules, options).result;
+}
+
+export function runBattle(scenario: Scenario, rules: CombatRules, options: BattleOptions): BattleReport {
   const random = createRandom(options.seed);
   const battleId = options.battleId ?? `${scenario.map}-${options.seed}`;
   const scale = options.casualtyScale ?? 1;
   const attacker = createForce(scenario.attacker, rules.startDistanceMeters, rules, random);
   const defender = createForce(scenario.defender, 0, rules, random);
   const events: BattleResult["events"] = [];
+  const artilleryMinutes: Record<Side, number[]> = { american: [], german: [] };
   const maxTicks = Math.ceil(scenario.attacker.order.deadlineMinutes / rules.tickMinutes);
 
   let outcome: BattleResult["outcome"] = "stalemate";
@@ -110,6 +124,7 @@ export function fightBattle(scenario: Scenario, rules: CombatRules, options: Bat
     const target = targets.reduce((a, b) => (b.fit * b.firepower > a.fit * a.firepower ? b : a));
     from.artilleryLeft -= 1;
     from.lastArtilleryTick = tick;
+    artilleryMinutes[from.setup.side].push(minute);
     log(`Artillery hits ${target.name}. Missions left: ${from.artilleryLeft}.`);
     return [{ target, casualties: target.fit * gun.casualtyShare * scale, suppression: gun.suppression }];
   }
@@ -191,7 +206,7 @@ export function fightBattle(scenario: Scenario, rules: CombatRules, options: Bat
   if (outcome === "stalemate") log("The deadline passes with both sides still fighting.");
 
   const round = (value: number) => Math.round(value * 10) / 10;
-  return {
+  const result: BattleResult = {
     schemaVersion: 1,
     messageId: `${battleId}-result`,
     type: "BattleResult",
@@ -207,4 +222,5 @@ export function fightBattle(scenario: Scenario, rules: CombatRules, options: Bat
     })),
     events,
   };
+  return { result, attackerReserve: attacker.reserve, defenderReserve: defender.reserve, artilleryMinutes };
 }
