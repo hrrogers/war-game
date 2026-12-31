@@ -21,6 +21,7 @@
   "reportRounding": 100,
   "ai": {
     "thinkEveryHours": 3,
+    "orderHours": 24,
     "attackRatio": 1.2,
     "assumedEnemyMen": 400,
     "maxCasualtyShareAttack": 0.35,
