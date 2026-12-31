@@ -80,7 +80,7 @@
 <circle cx="525" cy="334" r="5" fill="#fff" stroke="#222" stroke-width="1.5"/>
 <circle cx="602" cy="244" r="5" fill="#fff" stroke="#222" stroke-width="1.5"/>
 <circle cx="215" cy="523" r="5" fill="#fff" stroke="#222" stroke-width="1.5"/>
-<polygon points="515,469 749,627 645,787 572,888 393,651" fill="none" stroke="#000" stroke-width="2.5" stroke-dasharray="4 5"/>
+<polygon points="515,469 749,627 645,787 572,888 375,857 270,742 393,637" fill="none" stroke="#000" stroke-width="2.5" stroke-dasharray="4 5"/>
 <polyline points="364,129 312,224 231,350 215,522 234,616 239,672 81,861" fill="none" stroke="#7a2d8c" stroke-width="3" stroke-dasharray="11 6"/>
 <polyline points="683,133 602,244 525,333 441,434 343,423 292,591 270,665 333,756 403,851" fill="none" stroke="#7a2d8c" stroke-width="3" stroke-dasharray="11 6"/>
 <polyline points="781,123 766,169 736,333 777,434 761,514 712,641 655,720 595,857" fill="none" stroke="#7a2d8c" stroke-width="3" stroke-dasharray="11 6"/>
@@ -105,15 +105,19 @@
 <rect x="531" y="131" width="24" height="24" fill="#ffd84d" stroke="#222"/><text x="543" y="148" text-anchor="middle" font-weight="bold">1</text>
 <rect x="363" y="394" width="24" height="24" fill="#ffd84d" stroke="#222"/><text x="375" y="411" text-anchor="middle" font-weight="bold">2</text>
 <rect x="345" y="719" width="24" height="24" fill="#ffd84d" stroke="#222"/><text x="357" y="736" text-anchor="middle" font-weight="bold">3</text>
+<circle cx="637" cy="598" r="12" fill="#ffd84d" stroke="#000" stroke-width="2"/><text x="637" y="603" text-anchor="middle" font-weight="bold">a</text>
+<circle cx="511" cy="759" r="12" fill="#ffd84d" stroke="#000" stroke-width="2"/><text x="511" y="764" text-anchor="middle" font-weight="bold">b</text>
+<circle cx="393" cy="739" r="12" fill="#ffd84d" stroke="#000" stroke-width="2"/><text x="393" y="744" text-anchor="middle" font-weight="bold">c</text>
+<circle cx="631" cy="753" r="12" fill="#ffd84d" stroke="#000" stroke-width="2"/><text x="631" y="758" text-anchor="middle" font-weight="bold">d</text>
 <text x="214" y="630" font-weight="bold" stroke="#eef1e2" stroke-width="3" paint-order="stroke" fill="#7a2d8c" font-size="18">W</text>
 <text x="284" y="546" font-weight="bold" stroke="#eef1e2" stroke-width="3" paint-order="stroke" fill="#7a2d8c" font-size="18">C</text>
 <text x="763" y="280" font-weight="bold" stroke="#eef1e2" stroke-width="3" paint-order="stroke" fill="#7a2d8c" font-size="18">E</text>
-<text x="74" y="104" font-weight="bold" stroke="#eef1e2" stroke-width="3" paint-order="stroke">AMERICAN START (June 12) / FINAL LINE (June 13)</text>
-<text x="74" y="893" font-weight="bold" stroke="#eef1e2" stroke-width="3" paint-order="stroke">GERMAN START (June 13) / FALLBACK (June 12)</text>
+<text x="74" y="104" font-weight="bold" stroke="#eef1e2" stroke-width="3" paint-order="stroke">AMERICAN START (June 12) / FINAL LINE (June 13*)</text>
+<text x="74" y="893" font-weight="bold" stroke="#eef1e2" stroke-width="3" paint-order="stroke">GERMAN START (June 13*) / FALLBACK (June 12)</text>
 <text x="71" y="252" font-weight="bold" stroke="#eef1e2" stroke-width="3" paint-order="stroke">to Périers ↙  highway  ↗ to Carentan</text>
-<text x="221" y="805" font-weight="bold" stroke="#eef1e2" stroke-width="3" paint-order="stroke">la Billonnerie farm</text>
+<text x="183" y="809" font-weight="bold" stroke="#eef1e2" stroke-width="3" paint-order="stroke">la Billonnerie farm</text>
 <text x="529" y="665" font-weight="bold" stroke="#eef1e2" stroke-width="3" paint-order="stroke">MILESTONE 1</text>
-<text x="529" y="682" font-weight="bold" stroke="#eef1e2" stroke-width="3" paint-order="stroke">FIELD</text>
+<text x="529" y="682" font-weight="bold" stroke="#eef1e2" stroke-width="3" paint-order="stroke">TEST FIELD</text>
 <text x="620" y="140" font-size="12" fill="#8a4b08" stroke="#eef1e2" stroke-width="3" paint-order="stroke">▲ 30 m</text>
 <text x="340" y="840" font-size="12" fill="#8a4b08" stroke="#eef1e2" stroke-width="3" paint-order="stroke">▲ 16 m</text>
 <text x="480" y="490" font-size="12" fill="#8a4b08" stroke="#eef1e2" stroke-width="3" paint-order="stroke">▲ 26 m</text>
@@ -149,19 +153,24 @@
 <circle cx="947" cy="365" r="11" fill="#a32a1a"/>
 <text x="985" y="369">German machine gun, June 12</text>
 <circle cx="947" cy="395" r="11" fill="#1f5a9e"/>
-<text x="985" y="399">American machine gun, June 13</text>
+<text x="985" y="399">American machine gun, June 13*</text>
 <rect x="936" y="420" width="22" height="16" fill="#ffd84d" stroke="#222"/>
-<text x="985" y="429">Objectives: 1 crest orchard,</text>
-<text x="985" y="445">2 lane junction, 3 farm</text>
-<rect x="927" y="466" width="42" height="14" fill="none" stroke="#000" stroke-width="2.5" stroke-dasharray="4 5"/>
-<text x="985" y="475">Milestone 1 field and margin</text>
-<text x="930" y="501" fill="#8a4b08">▲ m</text>
-<text x="985" y="505">Ground height today</text>
-<text x="985" y="521">(IGN RGE ALTI)</text>
-<path d="M947 609V555l-9 16m9-16l9 16" fill="none" stroke="#222" stroke-width="2.5"/><text x="947" y="547" text-anchor="middle" font-weight="bold">N</text>
-<path d="M985 597h140m0-6v12m-140-12v12" stroke="#222" stroke-width="2"/><text x="1055" y="589" text-anchor="middle">100 m</text>
-<text x="925" y="647" font-size="12">Elevation and photo reference: © IGN,</text>
-<text x="925" y="664" font-size="12">Licence Ouverte. Buildings, gaps,</text>
-<text x="925" y="681" font-size="12">start areas, guns and routes are not</text>
-<text x="925" y="698" font-size="12">records of 1944 positions.</text>
+<text x="985" y="429">Full-map objectives: 1 crest</text>
+<text x="985" y="445">orchard, 2 lane junction, 3 farm</text>
+<circle cx="947" cy="471" r="11" fill="#ffd84d" stroke="#000" stroke-width="2"/>
+<text x="985" y="475">Possible test objectives: a lane,</text>
+<text x="985" y="491">b far hedge, c farm, d southeast</text>
+<text x="985" y="507">hedge. The commander picks one.</text>
+<rect x="927" y="528" width="42" height="14" fill="none" stroke="#000" stroke-width="2.5" stroke-dasharray="4 5"/>
+<text x="985" y="537">Milestone 1 test level</text>
+<text x="930" y="563" fill="#8a4b08">▲ m</text>
+<text x="985" y="567">Ground height today</text>
+<text x="985" y="583">(IGN RGE ALTI)</text>
+<path d="M947 671V617l-9 16m9-16l9 16" fill="none" stroke="#222" stroke-width="2.5"/><text x="947" y="609" text-anchor="middle" font-weight="bold">N</text>
+<path d="M985 659h140m0-6v12m-140-12v12" stroke="#222" stroke-width="2"/><text x="1055" y="651" text-anchor="middle">100 m</text>
+<text x="925" y="709" font-size="12">Elevation and photo reference: © IGN,</text>
+<text x="925" y="726" font-size="12">Licence Ouverte. Buildings, gaps,</text>
+<text x="925" y="743" font-size="12">start areas, guns and routes are not</text>
+<text x="925" y="760" font-size="12">records of 1944 positions.</text>
+<text x="925" y="777" font-size="12">* This version is inspired by history.</text>
 </svg>

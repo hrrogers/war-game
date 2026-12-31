@@ -1,8 +1,8 @@
 # Hill 30 battlefield plan
 
-Research and planning only, December 30, 2026. Sketch: [hill-30-layout.svg](hill-30-layout.svg).
+Research and planning only, December 30, 2026. Decisions approved by Harley and recorded December 31, 2026. Sketch: [hill-30-layout.svg](hill-30-layout.svg).
 
-**Recommendation:** build a 600 × 600 m area centered on 49.2935° N, 1.2520° W. Americans attack south from the crest, and Germans counterattack north over the same ground. Build the 160 × 115 m field east of the farm first.
+**Approved plan:** build a 600 × 600 m area centered on 49.2935° N, 1.2520° W. Americans attack south from the crest, and Germans counterattack north over the same ground in a version **inspired by** June 13. Build the 160 × 115 m field east of the farm first, with several possible objectives.
 
 Labels: **History** is sourced. **Measured** is my reading of a linked map, photo or elevation service. **Design** is a choice for the game. **Guess** is unproven.
 
@@ -37,7 +37,7 @@ Labels: **History** is sourced. **Measured** is my reading of a linked map, phot
 
 The roads and field lines are measured; everything below is design. Numbers and letters match the sketch.
 
-| | American attack, June 12 | German counterattack, June 13 |
+| | American attack, June 12 | German counterattack, inspired by June 13 |
 | --- | --- | --- |
 | Attacker starts | North edge, on the crest | South edge, below the farm |
 | Defender starts | Lane junction (2) and farm (3) | Crest (1), junction (2), outpost at farm (3) |
@@ -60,9 +60,9 @@ The roads and field lines are measured; everything below is design. Numbers and 
 
 | Item | From sources or measured | Build it as (design) |
 | --- | --- | --- |
-| Hedgerow bank | Army: banks [up to 10 ft (3 m) high](https://ibiblio.org/hyperwar/USA/USA-A-StLo/USA-A-StLo-1.html), often with ditches or sunken roads. Doubler: [1–4 ft thick, 3–15 ft high with hedge](https://apps.dtic.mil/sti/tr/pdf/ADA211817.pdf)* | 1.2 m high, 1.5 m thick; hedge to 3 m, some trees to 8 m |
+| Hedgerow bank | Army: banks [up to 10 ft (3 m) high](https://ibiblio.org/hyperwar/USA/USA-A-StLo/USA-A-StLo-1.html), often with ditches or sunken roads. Doubler: [1–4 ft thick, 3–15 ft high with hedge](https://apps.dtic.mil/sti/tr/pdf/ADA211817.pdf)* | 1.2 m high (approved for the first test), 1.5 m thick; hedge to 3 m, some trees to 8 m |
 | Gaps | A few openings visible; no sizes found | Gates 3.5 m; crawl gaps 1.2 m; one every 40–60 m |
-| Lanes | Hedge to hedge roughly 10 m, measured by eye. Depth in 1944 unknown; spot checks today show only 0.3–0.5 m | Floor 3 m wide, 1 m below the fields, with sloped banks |
+| Lanes | Hedge to hedge roughly 10 m, measured by eye. Depth in 1944 unknown; spot checks today show only 0.3–0.5 m | Floor 3 m wide, 1 m below the fields (approved for the first test), with sloped banks |
 | Highway | About 13 m including verges, by eye | 6 m road, 3 m verges, 0.5 m ditches |
 | Fields | Here: about 160 × 115 m, 185 × 110 m and 260 × 80 m. Doubler: typically 200 × 400 yd*. Army photo count: over 3,900 in under 8 sq mi, or about 70 × 70 m on average | Keep the measured shapes |
 | Buildings | Positions from the photo; heights unknown | House 10 × 7 m, barn 24 × 8 m, eaves at 3–5 m |
@@ -71,12 +71,21 @@ The roads and field lines are measured; everything below is design. Numbers and 
 
 ## Build this field first (milestone 1)
 
-**Choose the field east of the farm**, centered about 65 m east and 115 m south of the map center. The real field is about 160 × 115 m, with a narrow open tail to the south. Include 20–30 m outside its hedges, for a test level of about 200 × 180 m.
+**Build the field east of the farm** as the test ground. It is centered about 65 m east and 115 m south of the map center. The real field is about 160 × 115 m, with a narrow open tail to the south. The test level also takes in the farm to the west, so it spans about 340 × 300 m at its widest.
+
+**No objective is fixed into the level.** The commander at that level picks one for each fight, and the level must play fairly with any of them. Possible objectives, lettered as on the sketch:
+
+| | Objective | The fight it creates |
+| --- | --- | --- |
+| a | The lane, on the high side | Uphill across about 115 m of field, or along the side hedges |
+| b | The far hedge, southwest of the field | Downhill from the lane, with the farm behind it |
+| c | The farm | Through the far hedge, then about 100 m more to the yard and buildings |
+| d | The southeast hedge | Along the length of the field, or down the lane and around |
 
 - **Why it fits:** it has a lane on the high side, hedges on the other sides and about 2 m of fall. Two squads, about 24 soldiers, match the spec's limit for full AI.
-- **Setup:** one player and squad hold the lane hedge. The other squad attacks from the southwest hedge, about 115 m away. Then swap sides.
-- **Choices:** suppress from the center gap, flank along the northwest hedge, or use the low southern tail and southeast hedge. Start with one machine gun, at A2.
-- **Check first (guesses):** whether 115 m is too open, whether players can see and shoot over a 1.2 m bank, and whether AI can use the gaps.
+- **Setup:** two squads, each led by a player. Starting places and the one machine gun depend on the chosen objective, so mark several of each. A2 suits a defense of the lane. Swap sides after each fight.
+- **Farm:** plain boxes only, enough for cover and an objective.
+- **Check first (guesses):** whether 115 m is too open, whether players can see and shoot over a 1.2 m bank, whether AI can use the gaps, and whether any objective is much easier than the others.
 
 I found no record of a particular fight in this field.
 
@@ -110,11 +119,13 @@ No data or images were added to the project. IGN's license requires attribution.
 
 **Other games:** *Brothers in Arms: Road to Hill 30* covers this battle. No game map was consulted for this layout.
 
-## Decisions for you
+## Decisions made
 
-1. **Is this the right ground?** I recommend yes. The alternative is moving about 400 m west, closer to the main June 13 thrust, but losing the crest and farm.
-2. **How historical should the American attack be?** I recommend starting on the crest and fighting south through la Billonnerie, because taking the crest itself met little resistance. `data/hill-30.json` instead has the 2nd Battalion attacking a full German battalion. Should a later task change it to the 1st Battalion?
-3. **May the June 13 version be labeled "inspired by" history?** I recommend yes, since fighting on this exact ground isn't proven.
-4. **Are 1 m sunken lanes and 1.2 m banks acceptable?** I recommend them for the first test. Both favor play over proven local dimensions.
-5. **Is the field east of the farm approved for milestone 1?**
-6. **Should someone order wartime photos and unit reports from the U.S. National Archives?** I recommend waiting until milestone 1 is fun, then doing it before the full map is built.
+Approved by Harley. Recorded December 31, 2026.
+
+1. **Ground:** this is the right 600 × 600 m area. Rejected: moving about 400 m west, which is closer to the main June 13 thrust but loses the crest and farm.
+2. **American attack:** it starts on the crest and pushes south through la Billonnerie, because taking the crest itself met little resistance. `data/hill-30.json` still has the 2nd Battalion attacking a full German battalion, while the Army history has the 1st Battalion making this attack. The Stage 1 work owns any change to that file.
+3. **June 13 version:** label it "inspired by" history, since fighting on this exact ground isn't proven.
+4. **Sizes:** use lanes 1 m deep and banks 1.2 m high for the first test. Both are design choices, not proven local dimensions.
+5. **First build:** the field east of the farm is the milestone 1 test ground. Its objective is not fixed. The commander at that level picks from several marked ones, including the farm, the lane and the far hedge.
+6. **U.S. National Archives:** wait to order wartime photos and unit reports until milestone 1 is fun.
