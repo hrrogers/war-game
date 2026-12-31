@@ -6,16 +6,27 @@
   "durationHours": 104,
   "objective": "carentan",
   "areas": [
-    {"id": "saint-come-du-mont", "name": "Saint-Côme-du-Mont", "controller": "american", "defenderCover": 0.6, "frontage": 3},
-    {"id": "brevands", "name": "Brévands", "controller": "american", "defenderCover": 0.6, "frontage": 3},
-    {"id": "causeway", "name": "The causeway", "controller": "german", "defenderCover": 0.75, "frontage": 1},
-    {"id": "ingouf-farm", "name": "Ingouf Farm", "controller": "german", "defenderCover": 0.7, "frontage": 1},
-    {"id": "river-crossing", "name": "Lower Douve crossing", "controller": "german", "defenderCover": 0.65, "frontage": 2},
-    {"id": "hill-30", "name": "Hill 30", "controller": "german", "defenderCover": 0.7, "frontage": 2},
-    {"id": "carentan", "name": "Carentan", "controller": "german", "defenderCover": 0.84, "frontage": 3},
-    {"id": "southwest-road", "name": "Southwest road", "controller": "german", "defenderCover": 0.65, "frontage": 2},
-    {"id": "periers-road", "name": "Périers road", "controller": "german", "defenderCover": 0.6, "frontage": 3}
+    {"id": "saint-come-du-mont", "name": "Saint-Côme-du-Mont", "position": [-1.2765, 49.3345], "controller": "american", "defenderCover": 0.6, "frontage": 3},
+    {"id": "brevands", "name": "Brévands", "position": [-1.1960, 49.3310], "controller": "american", "defenderCover": 0.6, "frontage": 3},
+    {"id": "causeway", "name": "The causeway", "position": [-1.2690, 49.3240], "controller": "german", "defenderCover": 0.75, "frontage": 1},
+    {"id": "ingouf-farm", "name": "Ingouf Farm", "position": [-1.2640, 49.3145], "controller": "german", "defenderCover": 0.7, "frontage": 1},
+    {"id": "river-crossing", "name": "Lower Douve crossing", "position": [-1.2170, 49.3170], "controller": "german", "defenderCover": 0.65, "frontage": 2},
+    {"id": "hill-30", "name": "Hill 30", "position": [-1.2720, 49.2965], "controller": "german", "defenderCover": 0.7, "frontage": 2},
+    {"id": "carentan", "name": "Carentan", "position": [-1.2460, 49.3035], "controller": "german", "defenderCover": 0.84, "frontage": 3},
+    {"id": "southwest-road", "name": "Southwest road", "position": [-1.2900, 49.2860], "controller": "german", "defenderCover": 0.65, "frontage": 2},
+    {"id": "periers-road", "name": "Périers road", "position": [-1.3130, 49.2740], "controller": "german", "defenderCover": 0.6, "frontage": 3}
   ],
+  "sketch": {
+    "note": "Hand-drawn water for the map picture only. It has no effect on the rules. Positions and shapes are rough guesses, not surveyed.",
+    "rivers": [
+      [[-1.5000, 49.3000], [-1.3600, 49.3160], [-1.3250, 49.3190], [-1.2980, 49.3225], [-1.2690, 49.3240], [-1.2450, 49.3205], [-1.2280, 49.3190], [-1.2170, 49.3170], [-1.2090, 49.3230], [-1.2110, 49.3330], [-1.2060, 49.3440], [-1.2030, 49.3600], [-1.1950, 49.4300]],
+      [[-1.2500, 49.1800], [-1.2420, 49.2500], [-1.2340, 49.2700], [-1.2360, 49.2880], [-1.2320, 49.3020], [-1.2260, 49.3110], [-1.2170, 49.3170]]
+    ],
+    "marshes": [
+      [[-1.5000, 49.2960], [-1.3600, 49.3120], [-1.3180, 49.3130], [-1.2850, 49.3165], [-1.2600, 49.3170], [-1.2380, 49.3155], [-1.2220, 49.3150], [-1.2170, 49.3190], [-1.2350, 49.3245], [-1.2580, 49.3290], [-1.2900, 49.3280], [-1.3250, 49.3235], [-1.3600, 49.3200], [-1.5000, 49.3040]],
+      [[-1.2550, 49.1800], [-1.2470, 49.2500], [-1.2400, 49.2700], [-1.2415, 49.2880], [-1.2370, 49.2990], [-1.2290, 49.3000], [-1.2290, 49.2870], [-1.2260, 49.2690], [-1.2350, 49.2500], [-1.2430, 49.1800]]
+    ]
+  },
   "links": [
     {"between": ["saint-come-du-mont", "brevands"], "hours": 4, "attackLimit": 2},
     {"between": ["saint-come-du-mont", "causeway"], "hours": 2, "attackLimit": 1},

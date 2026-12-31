@@ -1,7 +1,7 @@
 // The war server's rules: units, orders, movement, supply, support and battles, one hour at a time.
 // The state is plain data, so a war can be saved as JSON and carried on later.
 import { runBattle, type BattleReport } from "./battle.ts";
-import type { AreaSetup, BattalionSetup, Campaign, CombatRules, Order, Side, WarRules } from "./data.ts";
+import type { AreaSetup, BattalionSetup, Campaign, CombatRules, Order, Point, Side, WarRules } from "./data.ts";
 import { createRandom } from "./random.ts";
 
 export type WarData = { campaign: Campaign; rules: WarRules; combat: CombatRules; casualtyScale: number };
@@ -538,18 +538,47 @@ export function advanceHour(war: War, data: WarData) {
 }
 
 export type EnemyReport = { area: string; approximateMen: number };
+/** What everyone knows before the war starts: the ground and the timetable. No enemy units or arrival times. */
+export type Briefing = {
+  name: string;
+  startsAt: string;
+  durationHours: number;
+  objective: string;
+  areas: Array<{ id: string; name: string; position: Point; defenderCover: number; frontage: number }>;
+  links: Campaign["links"];
+  sketch: { rivers: Point[][]; marshes: Point[][] };
+  /** Where this side's supplies come from. */
+  supplySources: string[];
+  daylight: WarRules["daylight"];
+  refillHour: number;
+  orderDelayHours: number;
+  minAttackMorale: number;
+};
 export type SideView = {
   side: Side;
+  briefing: Briefing;
   hour: number;
   controllers: Record<string, Side>;
   units: WarUnit[];
   /** Enemy troops next to this side's own units. Strengths are rounded. */
   reports: EnemyReport[];
   battles: Array<{ id: string; area: string; attacker: Side; ownUnits: string[] }>;
+  /** When this side can attack again, for each area where its last attack failed. */
+  nextAttack: Record<string, number>;
   support: { artillery: number; airStrikes: number };
   log: Array<{ hour: number; text: string }>;
   winner: Side | null;
 };
+
+function briefingFor({ campaign, rules }: WarData, side: Side): Briefing {
+  return {
+    name: campaign.name, startsAt: campaign.startsAt, durationHours: campaign.durationHours, objective: campaign.objective,
+    areas: campaign.areas.map(({ id, name, position, defenderCover, frontage }) => ({ id, name, position, defenderCover, frontage })),
+    links: campaign.links, sketch: { rivers: campaign.sketch.rivers, marshes: campaign.sketch.marshes },
+    supplySources: campaign.sides[side].supplySources,
+    daylight: rules.daylight, refillHour: rules.refillHour, orderDelayHours: rules.orderDelayHours, minAttackMorale: rules.minAttackMorale,
+  };
+}
 
 /** Everything one side is allowed to know. Players and AI commanders get this, never the war itself. */
 export function viewFor(war: War, data: WarData, side: Side): SideView {
@@ -564,10 +593,12 @@ export function viewFor(war: War, data: WarData, side: Side): SideView {
     reports.push({ area: id, approximateMen: Math.max(step, Math.round(sum(enemies.map(fitMen)) / step) * step) });
   }
   return structuredClone({
-    side, hour: war.hour, controllers: war.controllers, units: own, reports,
+    side, briefing: briefingFor(data, side), hour: war.hour, controllers: war.controllers, units: own, reports,
     battles: war.battles.map((b) => ({
       id: b.id, area: b.area, attacker: b.attacker, ownUnits: b.attacker === side ? b.attackers : b.defenders,
     })),
+    nextAttack: Object.fromEntries(data.campaign.areas
+      .flatMap(({ id }) => { const hour = war.nextAttack[`${side} ${id}`]; return hour === undefined ? [] : [[id, hour]]; })),
     support: war.support[side],
     log: war.log.filter((e) => e.visibleTo.includes(side)).map(({ hour, text }) => ({ hour, text })),
     winner: war.winner,

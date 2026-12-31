@@ -135,6 +135,13 @@ test("call_reserve sends a fresh battalion to continue a failed attack", () => {
   assert.deepEqual(war.battles[0]?.attackers, ["us-502-2"]);
 });
 
+test("a side is told when it can attack again, but not when the enemy can", () => {
+  const war = createWar(data, 1);
+  war.nextAttack = { "american ingouf-farm": 20, "german carentan": 30 };
+  assert.deepEqual(viewFor(war, data, "american").nextAttack, { "ingouf-farm": 20 });
+  assert.deepEqual(viewFor(war, data, "german").nextAttack, { carentan: 30 });
+});
+
 /** A war at `hour` with one American battalion next to Ingouf Farm, ready to attack it. */
 function besideFarm(hour: number, seed = 1): War {
   const war = createWar(data, seed);

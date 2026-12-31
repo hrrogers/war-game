@@ -1,0 +1,70 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "PlayerOrder",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "kind",
+    "unitId",
+    "order"
+  ],
+  "properties": {
+    "kind": {
+      "type": "string",
+      "const": "order"
+    },
+    "unitId": {
+      "type": "string",
+      "minLength": 1
+    },
+    "order": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "goal",
+        "area",
+        "deadlineMinutes",
+        "maxCasualtyShare",
+        "onFailure"
+      ],
+      "properties": {
+        "goal": {
+          "type": "string",
+          "enum": [
+            "seize",
+            "hold"
+          ]
+        },
+        "area": {
+          "type": "string",
+          "minLength": 1
+        },
+        "deadlineMinutes": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "maxCasualtyShare": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "onFailure": {
+          "type": "string",
+          "enum": [
+            "hold",
+            "withdraw",
+            "call_reserve"
+          ]
+        }
+      }
+    },
+    "startHour": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "artilleryMissions": {
+      "type": "integer",
+      "minimum": 0
+    }
+  }
+}

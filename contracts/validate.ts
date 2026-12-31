@@ -15,7 +15,8 @@ export type Schema = {
   additionalProperties?: boolean;
 };
 
-export type MessageName = "BattleStart" | "WarEvent" | "BattleCheckpoint" | "BattleResult";
+export type MessageName = "BattleStart" | "WarEvent" | "BattleCheckpoint" | "BattleResult"
+  | "PlayerOrder" | "PlayerAirStrike" | "PlayerAdvance";
 
 export function loadSchema(name: MessageName): Schema {
   return JSON.parse(readFileSync(new URL(`./schemas/${name}.json`, import.meta.url), "utf8")) as Schema;

@@ -81,10 +81,14 @@ export type WarUnitSetup = {
   ammoReserve: number;
   companies: CompanySetup[];
 };
+/** Longitude, then latitude. */
+export type Point = [number, number];
 export type AreaSetup = {
   id: string;
   name: string;
   controller: Side;
+  /** Longitude and latitude, used only to draw the map. */
+  position: Point;
   /** Share of incoming fire that defenders here avoid, from 0 to 1. */
   defenderCover: number;
   /** The most battalions each side can fit into one battle here. */
@@ -99,6 +103,8 @@ export type Campaign = {
   /** Whoever holds this area when time runs out wins. */
   objective: string;
   areas: AreaSetup[];
+  /** Water drawn on the map. It has no effect on the rules. */
+  sketch: { rivers: Point[][]; marshes: Point[][] };
   /** `attackLimit` is the most battalions that can attack along this approach at once. */
   links: Array<{ between: [string, string]; hours: number; attackLimit: number }>;
   sides: Record<Side, { supplySources: string[]; support: { artilleryPerDay: number; airStrikesPerDay: number } }>;
