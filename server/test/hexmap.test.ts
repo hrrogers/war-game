@@ -411,3 +411,78 @@ test("a retreating battalion remembers the lost ground it passes within sight of
   assert.deepEqual([steps.slice(0, -1).some(inSight), inSight(here)], [true, false], steps.join(" "));
   assert.equal(viewFor(war, data, "american").controllers[lost], "german");
 });
+
+test("a march that finishes before the hour is up beats reinforcements due on the hour", () => {
+  for (let seed = 1; seed <= 12; seed += 1) {
+    const war = createWar(data, seed);
+    only(war, "us-502-1");
+    const [first, late] = [unit(war, "us-502-1"), unit(war, "de-ss37-1")];
+    Object.assign(late, { status: "waiting", area: "periers-road", arrivesHour: 69 });
+    first.area = "hex-2-17";
+    war.controllers["hex-2-17"] = "american";
+    war.hour = 67;
+    inForce(war, "us-502-1", "periers-road");
+    run(war, 1);
+    assert.equal(first.moving?.arrivesHour, 68.25);
+    run(war, 1);
+    assert.deepEqual([first.area, war.controllers["periers-road"], late.status, war.battles.length], ["periers-road", "american", "waiting", 0], `seed ${seed}`);
+  }
+});
+
+test("a march that finishes before its order runs out takes the ground, and one that doesn't can't", () => {
+  for (const deadlineMinutes of [60, 120]) {
+    const war = createWar(data, 1);
+    only(war, "us-502-1");
+    unit(war, "us-502-1").area = "hex-8-4";
+    war.controllers["hex-8-4"] = "american";
+    assert.equal(giveCommand(war, data, "american", { kind: "order", unitId: "us-502-1", order: { goal: "seize", area: "causeway", deadlineMinutes, maxCasualtyShare: 0.35, onFailure: "withdraw" } }), null);
+    run(war, 1);
+    assert.equal(unit(war, "us-502-1").moving?.arrivesHour, 1.25);
+    run(war, 1);
+    assert.equal(war.controllers["causeway"], "american", `${deadlineMinutes} minutes`);
+  }
+  // Due exactly when the order ends is too late.
+  const war = createWar(data, 1);
+  only(war, "us-502-1");
+  unit(war, "us-502-1").area = "hex-8-4";
+  war.controllers["hex-8-4"] = "american";
+  inForce(war, "us-502-1", "causeway");
+  unit(war, "us-502-1").order!.expiresHour = 2;
+  unit(war, "us-502-1").moving = { to: "causeway", arrivesHour: 2 };
+  war.hour = 1;
+  run(war, 1);
+  assert.equal(war.controllers["causeway"], "german");
+});
+
+test("new orders reach a battalion where its march has brought it by then", () => {
+  const war = createWar(data, 1);
+  only(war, "us-502-1");
+  send(war, "us-502-1", "hex-15-2", undefined, "hold");
+  run(war, 1);
+  send(war, "us-502-1", "hex-6-2", undefined, "hold");
+  run(war, 1);
+  // It kept marching down the road until the hour, then turned around.
+  assert.equal(unit(war, "us-502-1").area, "hex-10-2");
+  assert.equal(unit(war, "us-502-1").moving?.to, "hex-9-2");
+  run(war, 3);
+  assert.equal(unit(war, "us-502-1").area, "hex-6-2");
+});
+
+test("a battalion held up by a battle walks in on the hour the battle ends", () => {
+  const war = createWar(data, 1);
+  only(war, "us-502-1", "us-502-2", "de-fjr6-3");
+  unit(war, "us-502-2").area = "hex-8-2";
+  const enemy = unit(war, "de-fjr6-3");
+  enemy.area = "hex-8-1";
+  enemy.companies.forEach((c, i) => { c.fit = i === 0 ? 20 : 0; c.killed = c.start - c.fit; });
+  war.controllers["hex-8-1"] = "german";
+  inForce(war, "de-fjr6-3", "hex-8-2");
+  run(war, 1);
+  assert.equal(war.battles.length, 1);
+  const { endsHour } = war.battles[0]!;
+  inForce(war, "us-502-1", "hex-8-2", "hold");
+  unit(war, "us-502-1").moving = { to: "hex-8-2", arrivesHour: endsHour - 0.5 };
+  run(war, endsHour - war.hour);
+  assert.equal(war.controllers["hex-8-2"], "american");
+  assert.equal(unit(war, "us-502-1").area, "hex-8-2");
+});

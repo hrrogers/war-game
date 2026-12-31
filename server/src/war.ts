@@ -650,15 +650,13 @@ function followOrder(war: War, data: WarData, unit: WarUnit, now: number): strin
   // A drawn path can lead out of friendly ground, but only an attack may follow it there.
   if (!friendly && unit.order.order.goal !== "seize") return null;
   const defended = isDefended(war, next, enemyOf(unit.side));
-  let leaves = now;
   if (defended || !friendly) {
-    leaves = Math.max(now, unit.order.startHour, unit.restUntil);
-    if (leaves > war.hour || averageMorale(unit) < data.rules.minAttackMorale) return null;
+    if (now < unit.order.startHour || now < unit.restUntil || averageMorale(unit) < data.rules.minAttackMorale) return null;
   }
   if (defended) return war.hour < (unit.order.strikeHour ?? 0) ? null : next;
   const { hours } = neighbors(data.campaign, unit.area).find((n) => n.area === next)!;
   const delay = closeDelay(data.campaign, enemyAreas(war, unit.side))?.(unit.area, next) ?? 1;
-  unit.moving = { to: next, arrivesHour: leaves + hours * delay };
+  unit.moving = { to: next, arrivesHour: now + hours * delay };
   if (!unit.order.path) unit.order.route = [unit.area, ...way];
   return null;
 }
@@ -683,12 +681,27 @@ function assault(war: War, data: WarData, side: Side, areaId: string, ready: War
   startBattle(war, data, area, attackers, defenders, Math.floor(random() * 2 ** 32));
 }
 
+/**
+ * Takes every step that is due, up to `until`, from one moment to the next. Short steps can end partway through the hour,
+ * and the next one starts from that moment. Whoever gets somewhere first has it, and `order` settles ties.
+ */
+function march(war: War, data: WarData, order: WarUnit[], until: (arrivesHour: number) => boolean) {
+  const isDue = (unit: WarUnit) => unit.moving !== null && !unit.battleId && until(unit.moving.arrivesHour);
+  for (let due = order.filter(isDue); due.length > 0; due = order.filter(isDue)) {
+    const now = Math.min(...due.map((unit) => unit.moving!.arrivesHour));
+    const arriving = due.filter((unit) => unit.moving!.arrivesHour === now);
+    for (const unit of arriving) arrive(war, data, unit, now);
+    // Anyone who can't take another step from here decides again on the hour.
+    for (const unit of arriving) followOrder(war, data, unit, now);
+  }
+}
+
 /** Finishes a step that is due, if the unit can still get in. */
-function arrive(war: War, data: WarData, unit: WarUnit) {
+function arrive(war: War, data: WarData, unit: WarUnit, now: number) {
   const { to } = unit.moving!;
   if (battleAt(war, to)) {
-    // It waits outside, and the waiting doesn't count as marching.
-    unit.moving!.arrivesHour = war.hour + 1;
+    // It waits outside until the next full hour, when battles end. The waiting doesn't count as marching.
+    unit.moving!.arrivesHour = Math.floor(now) + 1;
     return;
   }
   unit.moving = null;
@@ -706,6 +719,10 @@ export function advanceHour(war: War, data: WarData) {
   const { campaign, rules } = data;
   war.hour += 1;
   const random = hourRandom(war.seed, war.hour);
+
+  // Marches that end before the hour is up come first. What happens on the hour, such as battles ending, reinforcements
+  // and changes of orders, can't undo them. Marches due exactly on the hour come after those changes.
+  march(war, data, shuffled(war.units.filter((u) => u.status === "active"), hourRandom(war.seed, -1 - war.hour)), (hour) => hour < war.hour);
 
   // Finish battles before the refill, so that yesterday's fire isn't taken from today's support.
   // The one that ended first goes first, because it decides where beaten troops can fall back to.
@@ -742,16 +759,7 @@ export function advanceHour(war: War, data: WarData) {
     }
     updateSupply(data, unit, supplied[unit.side]);
   }
-  // Short steps can end partway through the hour, and the next one starts from that moment. So go from one moment
-  // to the next, and whoever gets somewhere first has it. The hour's shuffled order settles ties.
-  const isDue = (unit: WarUnit) => unit.moving !== null && !unit.battleId && unit.moving.arrivesHour <= war.hour;
-  for (let due = order.filter(isDue); due.length > 0; due = order.filter(isDue)) {
-    const now = Math.min(...due.map((unit) => unit.moving!.arrivesHour));
-    const arriving = due.filter((unit) => unit.moving!.arrivesHour === now);
-    for (const unit of arriving) arrive(war, data, unit);
-    // Anyone who can't take another step from here decides again at the end of the hour.
-    for (const unit of arriving) followOrder(war, data, unit, now);
-  }
+  march(war, data, order, (hour) => hour <= war.hour);
   const assaults = new Map<string, { side: Side; area: string; units: WarUnit[] }>();
   for (const unit of order) {
     const area = followOrder(war, data, unit, war.hour);
