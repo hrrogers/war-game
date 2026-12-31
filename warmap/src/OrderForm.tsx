@@ -1,16 +1,15 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import type { SideView, WarUnit } from "../../server/src/war.ts";
 import { areaName, dateTime, inSentence, shortName } from "./format.ts";
-import { attackRoom, planRoute, togetherHour, type Draft, type Goal, type Timing } from "./planning.ts";
+import { attackRoom, newDraft, planRoute, togetherHour, type Draft, type Goal, type Timing } from "./planning.ts";
 
-type Props = { view: SideView; units: WarUnit[]; area: string; busy: boolean; send: (draft: Draft) => void };
+type Props = { view: SideView; units: WarUnit[]; area: string; busy: boolean; send: (draft: Draft) => void; showGoal: (goal: Goal) => void };
 
-export function OrderForm({ view, units, area, busy, send }: Props) {
+export function OrderForm({ view, units, area, busy, send, showGoal }: Props) {
   const ours = view.controllers[area] === view.side;
-  const [draft, setDraft] = useState<Draft>({
-    goal: ours ? "hold" : "seize", timing: "together", maxCasualtyShare: 0.35, onFailure: "withdraw", lastsHours: 24,
-    artillery: Object.fromEntries(units.map((u) => [u.id, u.artillery])),
-  });
+  const [draft, setDraft] = useState<Draft>(() => newDraft(view, units, area));
+  // The map draws the routes for this goal.
+  useEffect(() => showGoal(draft.goal), [draft.goal]);
   const change = (part: Partial<Draft>) => setDraft((now) => ({ ...now, ...part }));
   const attacking = draft.goal === "seize";
   const assigned = Object.values(draft.artillery).reduce((a, b) => a + b, 0);
@@ -36,7 +35,7 @@ export function OrderForm({ view, units, area, busy, send }: Props) {
           }}>
             <option value="together">Together, {dateTime(view, togetherHour(view, units, area))}</option>
             <option value="now">As soon as each is ready</option>
-            {Array.from({ length: 8 }, (_, i) => view.hour + 3 * (i + 1)).map((hour) => <option key={hour} value={hour}>From {dateTime(view, hour)}</option>)}
+            {Array.from({ length: 8 }, (_, i) => view.hour + 3 * (i + 1)).map((hour) => <option key={hour} value={hour}>At {dateTime(view, hour)}</option>)}
           </select>
         </label>
       )}
@@ -47,8 +46,8 @@ export function OrderForm({ view, units, area, busy, send }: Props) {
           <option value="call_reserve">Fight until broken, then send a reserve</option>
         </select>
       </label>
-      {draft.onFailure === "withdraw" && (
-        <label>Loss limit
+      {draft.onFailure !== "hold" && (
+        <label>{draft.onFailure === "call_reserve" ? "Reserve's loss limit" : "Loss limit"}
           <select value={draft.maxCasualtyShare} onChange={(e) => change({ maxCasualtyShare: Number(e.target.value) })}>
             {[0.2, 0.35, 0.5].map((share) => <option key={share} value={share}>{share * 100}% killed or wounded</option>)}
           </select>
@@ -68,7 +67,7 @@ export function OrderForm({ view, units, area, busy, send }: Props) {
           return (
             <div className="guns" key={unit.id}>
               <b>{label}</b>
-              <span>{!plan ? "No open route" : plan.assault ? `Ready ${dateTime(view, plan.readyHour)}` : plan.steps.length === 0 ? "Already there" : `Arrives ${dateTime(view, plan.readyHour)}`}</span>
+              <span>{unit.battleId ? "After its battle" : !plan ? "No open route" : plan.assault ? `Ready ${dateTime(view, plan.readyHour)}` : plan.steps.length === 0 ? "Already there" : `Arrives ${dateTime(view, plan.readyHour)}`}</span>
               <button type="button" disabled={missions === 0} onClick={() => set(missions - 1)} aria-label={`One less mission for ${label}`}>−</button>
               <output>{missions}</output>
               <button type="button" disabled={spare === 0} onClick={() => set(missions + 1)} aria-label={`One more mission for ${label}`}>+</button>
@@ -82,6 +81,7 @@ export function OrderForm({ view, units, area, busy, send }: Props) {
           {fit < sent && `Only ${fit} of these ${sent} can attack ${inSentence(areaName(view, first))} at once. Battalions with artillery go first, and the rest wait their turn.`}
         </p>
       ))}
+      {units.some((u) => u.battleId) && <p className="advice">Troops in a battle follow new orders only when it ends. If they are driven back, the orders are lost.</p>}
       {stuck.length > 0 && <p className="advice">{stuck.map((p) => shortName(p.unit)).join(", ")} can't get there through areas we hold.</p>}
       <button className="main" disabled={busy || !!view.winner}>Send orders</button>
     </form>

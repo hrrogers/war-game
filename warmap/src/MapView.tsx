@@ -8,12 +8,12 @@ import type { SideView } from "../../server/src/war.ts";
 import { fitMen } from "../../server/src/war.ts";
 import { describe, shortName } from "./format.ts";
 import { territories } from "./geometry.ts";
-import { planRoute } from "./planning.ts";
+import { planRoute, type Goal } from "./planning.ts";
 
 setWorkerUrl(workerUrl);
 
 type Props = {
-  view: SideView; selected: string[]; area: string | null;
+  view: SideView; selected: string[]; area: string | null; goal: Goal;
   toggle: (id: string) => void; chooseArea: (id: string) => void;
 };
 type Line = { from: string; to: string; kind: "order" | "plan" };
@@ -51,7 +51,7 @@ function styleFor({ briefing }: SideView): StyleSpecification {
 }
 
 /** The roads that current orders and the plan being made will use. */
-function moveLines(view: SideView, selected: string[], area: string | null): Line[] {
+function moveLines(view: SideView, selected: string[], area: string | null, goal: Goal): Line[] {
   const lines = new Map<string, Line>();
   const add = (start: string, steps: string[], kind: Line["kind"]) => {
     let from = start;
@@ -67,7 +67,7 @@ function moveLines(view: SideView, selected: string[], area: string | null): Lin
   }
   for (const unit of view.units) {
     if (!area || unit.status !== "active" || !selected.includes(unit.id)) continue;
-    add(unit.area, planRoute(view, unit, area, view.controllers[area] === view.side ? "hold" : "seize")?.steps ?? [], "plan");
+    add(unit.area, planRoute(view, unit, area, goal)?.steps ?? [], "plan");
   }
   return [...lines.values()];
 }
@@ -81,7 +81,7 @@ function arrow(from: Point, to: Point): Point[][] {
   return [[between(from, to, 0.2), tip], [wing(0.6), tip, wing(-0.6)]];
 }
 
-export function MapView({ view, selected, area, toggle, chooseArea }: Props) {
+export function MapView({ view, selected, area, goal, toggle, chooseArea }: Props) {
   const box = useRef<HTMLDivElement>(null);
   const [map, setMap] = useState<MapLibre | null>(null);
   const [slots, setSlots] = useState<Map<string, HTMLElement>>(new Map());
@@ -129,9 +129,9 @@ export function MapView({ view, selected, area, toggle, chooseArea }: Props) {
     const cells = territories(briefing.areas, 0.2);
     map.getSource<GeoJSONSource>("ground")!.setData(collection([...cells].map(([id, ring]) =>
       polygon(ring, { side: view.controllers[id], chosen: id === area }))));
-    map.getSource<GeoJSONSource>("moves")!.setData(collection(moveLines(view, selected, area).flatMap(({ from, to, kind }) =>
+    map.getSource<GeoJSONSource>("moves")!.setData(collection(moveLines(view, selected, area, goal).flatMap(({ from, to, kind }) =>
       arrow(at.get(from)!, at.get(to)!).map((points) => line(points, { kind })))));
-  }, [map, view, selected, area]);
+  }, [map, view, selected, area, goal]);
 
   return (
     <>

@@ -53,8 +53,8 @@ header dd { font-weight: 600; font-size: 17px; line-height: 1.2; }
 .seen { display: block; padding: 0 5px 2px; color: var(--de); }
 .chips { display: flex; flex-wrap: wrap; gap: 3px; }
 .chips button { padding: 2px 5px; font-size: 13px; line-height: 1.2; background: var(--us); border-color: var(--us); color: #fff; }
-.chips button:hover:enabled { background: #163c60; }
-.chips button[aria-pressed="true"] { background: #f3c94b; border-color: var(--ink); color: var(--ink); }
+.chips button[aria-pressed="false"]:hover:enabled { background: #163c60; }
+.chips button[aria-pressed="true"], .chips button[aria-pressed="true"]:hover { background: #f3c94b; border-color: var(--ink); color: var(--ink); }
 .hours { font-size: 13px; line-height: 1; padding: 2px 4px; border-radius: 3px; background: #e8e2d0; pointer-events: none; }
 .notice { position: absolute; left: 50%; bottom: 14px; transform: translateX(-50%); width: max-content; max-width: 90%; padding: 8px 14px; background: var(--ink); color: #fff; border-radius: 3px; }
 .notice.bad { background: var(--de); }

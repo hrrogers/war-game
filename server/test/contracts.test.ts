@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
-import type { BattleCheckpoint, BattleStart, WarEvent } from "../../contracts/messages.ts";
+import type { BattleCheckpoint, BattleResult, BattleStart, PlayerAdvance, PlayerAirStrike, PlayerOrder, WarEvent } from "../../contracts/messages.ts";
 import { loadSchema, validate } from "../../contracts/validate.ts";
 import { generate, outputFile } from "../../scripts/generate-contracts.ts";
 
@@ -28,6 +28,23 @@ test("valid messages pass", () => {
   assert.deepEqual(validate(loadSchema("BattleStart"), start), []);
   assert.deepEqual(validate(loadSchema("WarEvent"), event), []);
   assert.deepEqual(validate(loadSchema("BattleCheckpoint"), checkpoint), []);
+});
+
+test("valid results and player messages pass, and broken ones don't", () => {
+  const { sequence: _sequence, type: _type, ...shared } = checkpoint;
+  const result: BattleResult = { ...shared, type: "BattleResult", outcome: "defender_held", events: [{ minute: 5, text: "Contact." }] };
+  const playerOrder: PlayerOrder = { kind: "order", unitId: "us-1", order: { ...order, goal: "seize" }, startHour: 3, artilleryMissions: 2 };
+  const airStrike: PlayerAirStrike = { kind: "air_strike", area: "hill-30" };
+  const advance: PlayerAdvance = { hours: 3, stopAtReport: false };
+  assert.deepEqual(validate(loadSchema("BattleResult"), result), []);
+  assert.deepEqual(validate(loadSchema("PlayerOrder"), playerOrder), []);
+  assert.deepEqual(validate(loadSchema("PlayerAirStrike"), airStrike), []);
+  assert.deepEqual(validate(loadSchema("PlayerAdvance"), advance), []);
+
+  assert.deepEqual(validate(loadSchema("BattleResult"), { ...result, outcome: "draw" }).length, 1);
+  assert.deepEqual(validate(loadSchema("PlayerOrder"), { ...playerOrder, side: "german" }), ["message.side is not allowed"]);
+  assert.deepEqual(validate(loadSchema("PlayerAirStrike"), { kind: "air_strike" }), ["message.area is missing"]);
+  assert.deepEqual(validate(loadSchema("PlayerAdvance"), { ...advance, hours: 25 }), ["message.hours must be at most 24"]);
 });
 
 test("broken messages explain what is wrong", () => {
