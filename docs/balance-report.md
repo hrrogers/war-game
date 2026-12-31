@@ -1,5 +1,9 @@
 # Carentan balance report
 
+> **These numbers are for the nine-area map.** Carentan is moving to a hexagon map with drawn paths and will be rebalanced there. Don't carry these win rates or settings over without testing them again.
+>
+> **Harley has answered the questions this report raised.** The seven proposed changes will not be applied and stay here as a reference. See [Decisions](#decisions).
+
 **Date:** December 31, 2026 · **Based on:** `war-server` at `47b4f8e` · **Status:** investigation only; no rules, data or code were changed
 
 ## Summary
@@ -84,7 +88,7 @@ These problems also explain some backwards results. For example, once artillery 
 - **The Germans also waste their reserve on the hill, but that isn't the main cause today.** Under counter, the reserve must take Hill 30 before the town. It attacked the hill in every war, but attacked the town in only about 10%. Sending it straight to the town still leaves the plan at 97%. It only matters once counterattacks can succeed: with the other proposed changes in place, the hill route gives 96% and the direct route 42%.
 - **The hill's road into town isn't the cause.** Halving how many battalions can attack along it changed nothing measurable.
 
-## 3. Proposed changes
+## 3. Proposed changes (reference only, not to be applied)
 
 These are seven settings in three data files. No code changes.
 
@@ -137,11 +141,13 @@ Losses are killed and wounded per war. An earlier version, with a slightly diffe
 
 ## Is the target right?
 
-**It works as a safety check, but not as the only goal.** This proposal meets it while leaving the war dependent on one battle. I suggest adding three checks:
+**It works as a safety check, but not as the only goal.** This proposal meets it while leaving the war dependent on one battle. I suggested three more checks, and Harley agreed to add them:
 
 1. **Plans should differ.** The spec says plans must matter. Each plan should be clearly better against one German plan than the other, rather than all sitting near 35%.
-2. **Results should survive small changes.** Making the war 6 hours longer or shorter shouldn't push any matchup outside 15–85%.
+2. **Results should survive small changes.** I first suggested testing the war 6 hours longer or shorter. Harley's answer sets a harder test: results must also hold up when the war runs 12 hours longer. My suggested limit is that no matchup leaves 15–85%.
 3. **The counterattack should be a contest.** For example, the Germans should usually attack more than once, and win some but not most of those attacks.
+
+The full target is under [Decisions](#decisions). This proposal fails the 12-hour test: seven of its eight matchups fall to 12% or less.
 
 These win rates also only describe AI against AI. They don't show how a person would do.
 
@@ -169,11 +175,28 @@ These win rates also only describe AI against AI. They don't show how a person w
 - **After:** make the seven changes in a temporary copy of the project and run the same commands.
 - **One-setting tests:** these ran in temporary copies using a faster version of the server. It gave identical results to the real one in 2,400 wars. The test scripts and trial AI fixes aren't committed.
 
-## Decisions for you
+## Decisions
 
-1. **Fix the AI before changing the numbers?** I recommend yes. The artillery and ammunition problems distort every other result, and fixing them later means retuning. The catch is that one plan would still win almost every war until the numbers change too.
-2. **Use these seven changes now, or look for a sturdier set?** I recommend looking further, and using these only if you need playable plans right away.
-3. **Is the wider target acceptable?** I suggest keeping 25–75% and adding the three checks above.
-4. **Should attacking from both directions be the better plan?** If yes, set how much better, and keep the failing test with that number. If no, the test should be replaced.
-5. **Must the German counterattack be able to hit Hill 30?** If yes, the proposed route change isn't acceptable, and Hill 30 needs its own fix.
-6. **Should the war still end at 06:00 on June 14?** The balance depends heavily on it, so settle this before any more tuning.
+Harley's answers to the six questions this report raised:
+
+| Question | Answer |
+| --- | --- |
+| 1. Fix the AI before changing the numbers? | **Yes.** Fix the two AI problems first. The Stage 1 chat will do it. |
+| 2. Use the seven changes? | **No.** Don't apply them. They stay in this report as a reference. |
+| 3. Add the three extra checks to the target? | **Yes.** |
+| 4. Should attacking from two directions be the better plan? | **Yes.** A coordinated attack from two directions should be the better choice and win roughly 55–65% of wars, but never be a sure win. |
+| 5. Must the Germans be able to counterattack Hill 30? | **Yes**, but it shouldn't happen every time. |
+| 6. Should the war still end at 06:00 on June 14? | **Yes, for now.** Results must also hold up if the war runs 12 hours longer, because the Europe campaign won't stop there. |
+
+### Target for the hexagon map
+
+- Each plan wins 25–75% against each German plan.
+- A coordinated attack from two directions is the better choice, at roughly 55–65%.
+- The three checks in [Is the target right?](#is-the-target-right) pass, including with the war running 12 hours longer.
+- The Germans counterattack Hill 30 in some wars, but not all.
+
+### What this means for the rebalance
+
+- **The seven changes miss this target.** Attacking from both directions wins only 33–37%, results collapse when the war runs 12 hours longer, and the Hill 30 counterattack never happens.
+- **The current numbers miss it too.** Attacking from both directions wins 96–100%. Under the counterattack plan, the Germans attack Hill 30 in every war where the Americans take it first.
+- **The test "attacking from both directions beats forcing the causeway" still describes the intended result.** It may need new numbers on the hexagon map.
