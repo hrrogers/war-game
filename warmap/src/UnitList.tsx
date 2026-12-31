@@ -28,7 +28,7 @@ function UnitRow({ view, unit, on, toggle }: { view: SideView; unit: WarUnit; on
       <b>{unit.name.replace("Battalion", "Bn").replace("Parachute Infantry", "Parachute").replace("Glider Infantry", "Glider")}</b>
       <span>{describe(view, unit)}</span>
       <small>
-        {fitMen(unit)} of {startMen(unit)} fit
+        {fitMen(unit)} of {startMen(unit)} {unit.status === "captured" ? "taken prisoner" : "fit"}
         {unit.status === "active" && <>, morale {morale(unit)}, ammo {ammunition(unit)}%</>}
         {unit.artillery > 0 && <>, {unit.artillery} artillery</>}
         {unit.battleId && <>. Losses so far unknown</>}

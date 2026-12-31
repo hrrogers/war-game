@@ -1,5 +1,6 @@
-import { sightFrom, type SideView } from "../../server/src/war.ts";
+import type { SideView } from "../../server/src/war.ts";
 import { clock, hourText, placeIn, isDaylight } from "./format.ts";
+import { looksEmpty } from "./planning.ts";
 
 type Props = { view: SideView; area: string; busy: boolean; strike: (area: string) => void; close: () => void };
 
@@ -9,7 +10,6 @@ export function AreaPanel({ view, area, busy, strike, close }: Props) {
   const ours = view.controllers[area] === view.side;
   const report = view.reports.find((r) => r.area === area);
   const kind = briefing.hexagons?.terrain[ground.terrain ?? ""];
-  const watched = view.units.some((u) => u.status === "active" && (sightFrom(briefing, u.area).includes(area)));
   const battle = view.battles.find((b) => b.area === area);
   const retry = view.nextAttack[area] ?? 0;
   const blocked = !isDaylight(view) ? `Aircraft fly from ${hourText(briefing.daylight.fromHour)} to ${hourText(briefing.daylight.toHour)}.`
@@ -19,7 +19,7 @@ export function AreaPanel({ view, area, busy, strike, close }: Props) {
       <h2>{ground.name} <button className="quiet" onClick={close} aria-label={`Close ${ground.name}`}>Close</button></h2>
       <p>
         {ours ? "We hold this area." : report ? `About ${report.approximateMen} Germans seen here.`
-          : watched ? "German ground, but no troops seen." : "German ground. None of our troops are close enough to see it."}
+          : looksEmpty(view, area) ? "German ground, but no troops seen." : "German ground. None of our troops are close enough to see it."}
         {battle && ` ${battle.attacker === view.side ? "Our attack" : "A German attack"} is under way.`}
         {!ours && retry > view.hour && ` Our last attack failed. We can try again from ${clock(view, retry)}.`}
       </p>

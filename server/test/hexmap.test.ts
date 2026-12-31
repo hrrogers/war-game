@@ -280,3 +280,15 @@ test("the same drawn orders give the same war, even when saved and reloaded ever
   assert.deepEqual(play(true), play(false));
   assert.ok(play(false).battlesFought > 0);
 });
+
+test("a march to friendly ground finds a new way if the enemy takes the old one", () => {
+  const war = createWar(data, 1);
+  send(war, "us-502-1", "hex-15-2", undefined, "hold");
+  run(war, 2);
+  const { route } = unit(war, "us-502-1").order!;
+  assert.ok(route!.includes("hex-13-2"), "the road is quickest");
+  war.controllers["hex-13-2"] = "german";
+  run(war, 6);
+  assert.equal(unit(war, "us-502-1").area, "hex-15-2");
+  assert.equal(war.controllers["hex-13-2"], "german");
+});

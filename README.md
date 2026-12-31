@@ -17,7 +17,7 @@ There is no first-person battle yet.
 
 ## Draw a path
 
-Choose battalions, then drag from them across the map. The path follows the pointer over ground troops can cross, and drags back to shorten. Drag from its end to carry on. Clicking a place takes the quickest way instead. Before you send the orders, the panel shows the time, known enemies close to the path and whether supplies can follow.
+Choose battalions, then drag from them across the map. The path follows the pointer over ground troops can cross, and drags back to shorten. Drag from its end to carry on. Clicking a place takes the suggested way instead, which stays on ground you hold where it can. Before you send the orders, the panel shows the time, known enemies close to the path and whether supplies can follow.
 
 ## Edit the ground
 

@@ -1,11 +1,11 @@
 import { useEffect, useMemo, useState } from "react";
-import { fitMen, type SideView, type WarUnit } from "../../server/src/war.ts";
+import type { SideView } from "../../server/src/war.ts";
 import { advance, loadView, newWar, sendCommand } from "./api.ts";
 import { AreaPanel } from "./AreaPanel.tsx";
-import { areaName, dateTime, placeIn, isDaylight, startMen } from "./format.ts";
+import { areaName, dateTime, placeIn, isDaylight, losses } from "./format.ts";
 import { MapView } from "./MapView.tsx";
 import { OrderForm } from "./OrderForm.tsx";
-import { buildOrders, type Draft, type DrawnPath } from "./planning.ts";
+import { buildOrders, type Draft, type DrawnPath, type Goal } from "./planning.ts";
 import { UnitList } from "./UnitList.tsx";
 
 /** Skipping ahead stops here even if nothing is reported. */
@@ -13,9 +13,10 @@ const longestSkipHours = 12;
 
 export function App() {
   const [view, setView] = useState<SideView | null>(null);
-  const [selected, setSelected] = useState<string[]>([]);
+  const [chosen, setChosen] = useState<string[]>([]);
   const [area, setArea] = useState<string | null>(null);
-  /** The way the player drew to `area`. Without one, battalions take the quickest way. */
+  const [goal, setGoal] = useState<Goal>("seize");
+  /** The way the player drew to `area`. Without one, battalions take the suggested way. */
   const [drawn, setDrawn] = useState<DrawnPath | null>(null);
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState<{ text: string; bad: boolean } | null>(null);
@@ -38,14 +39,16 @@ export function App() {
   }
   useEffect(() => { void act([loadView]); }, []);
 
-  const units = useMemo(() => view?.units.filter((u) => selected.includes(u.id) && u.status === "active") ?? [], [view, selected]);
+  const units = useMemo(() => view?.units.filter((u) => chosen.includes(u.id) && u.status === "active") ?? [], [view, chosen]);
+  // Battalions that were lost since they were chosen drop out here.
+  const selected = useMemo(() => units.map((u) => u.id), [units]);
   if (!view) return <main className="loading">{notice?.text ?? "Opening the map…"}</main>;
 
   const chooseArea = (id: string | null) => {
     setDrawn(null);
     setArea(id);
   };
-  const toggle = (id: string) => setSelected((now) => (now.includes(id) ? now.filter((u) => u !== id) : [...now, id]));
+  const toggle = (id: string) => setChosen(selected.includes(id) ? selected.filter((u) => u !== id) : [...selected, id]);
   const draw = (path: DrawnPath) => {
     setDrawn(path.length > 1 ? path : null);
     setArea(path.length > 1 ? path.at(-1)! : null);
@@ -60,21 +63,25 @@ export function App() {
   const giveOrders = (target: string, draft: Draft) => act(
     buildOrders(view, units, target, draft, drawn).map((order) => () => sendCommand(order)),
     (next) => {
-      setSelected([]);
+      setChosen([]);
       setDrawn(null);
-      return `Orders sent to ${units.length} ${units.length === 1 ? "battalion" : "battalions"}. They arrive at ${dateTime(next, next.hour + next.briefing.orderDelayHours)}.`;
+      const fighting = units.filter((u) => u.battleId).length;
+      const sent = `Orders sent to ${units.length} ${units.length === 1 ? "battalion" : "battalions"}.`;
+      const arrive = `They arrive at ${dateTime(next, next.hour + next.briefing.orderDelayHours)}`;
+      if (fighting === units.length) return `${sent} They take effect when the battle ends.`;
+      return `${sent} ${arrive}${fighting > 0 ? ", or when the battle ends for troops in one" : ""}.`;
     });
   const strike = (target: string) => act([() => sendCommand({ kind: "air_strike", area: target })],
     () => `Aircraft have struck ${placeIn(view, target)}.`);
   const restart = () => {
     setConfirming(false);
-    setSelected([]);
+    setChosen([]);
     chooseArea(null);
     void act([newWar]);
   };
 
   const { briefing, support } = view;
-  const goal = placeIn(view, briefing.objective);
+  const objective = placeIn(view, briefing.objective);
   const hoursLeft = briefing.durationHours - view.hour;
   return (
     <div className="screen">
@@ -101,7 +108,7 @@ export function App() {
       <UnitList view={view} selected={selected} toggle={toggle} />
 
       <section className="map" aria-label="War map">
-        <MapView view={view} selected={selected} area={area} drawn={drawn} select={setSelected} chooseArea={chooseArea} draw={draw} />
+        <MapView view={view} selected={selected} area={area} drawn={drawn} goal={goal} select={setChosen} chooseArea={chooseArea} draw={draw} />
         <p className={notice?.bad ? "notice bad" : "notice"} role="status" hidden={!notice}>{notice?.text}</p>
         {view.winner && <Ending view={view} restart={restart} busy={busy} />}
       </section>
@@ -110,14 +117,14 @@ export function App() {
         {area && <AreaPanel view={view} area={area} busy={busy} strike={strike} close={() => chooseArea(null)} />}
         {units.length > 0 && area && (
           <OrderForm key={`${view.controllers[area]} ${view.hour} ${[...selected].sort().join()}`}
-            view={view} units={units} area={area} drawn={drawn} clearPath={() => setDrawn(null)} busy={busy} send={(draft) => void giveOrders(area, draft)} />
+            view={view} units={units} area={area} drawn={drawn} clearPath={() => setDrawn(null)} busy={busy} showGoal={setGoal} send={(draft) => void giveOrders(area, draft)} />
         )}
         {units.length > 0 && !area && <p className="hint">Now drag from {units.length === 1 ? "this battalion" : `these ${units.length} battalions`} across the map to draw a path, or click where to go.</p>}
         {units.length === 0 && area && !view.winner && <p className="hint">To send troops here, click battalions in the list or on the map.</p>}
         {units.length === 0 && !area && (
           <section>
             <h2>Your mission</h2>
-            <p>Take {goal}, then hold it until {dateTime(view, briefing.durationHours)}. Expect a German counterattack.</p>
+            <p>Take {objective}, then hold it until {dateTime(view, briefing.durationHours)}. Expect a German counterattack.</p>
             <ol>
               <li>Click the battalions you want to use.</li>
               <li>Drag from them across the map to draw their path, or click a place to take the quickest way.</li>
@@ -140,12 +147,13 @@ export function App() {
 }
 
 function Ending({ view, restart, busy }: { view: SideView; restart: () => void; busy: boolean }) {
-  const total = (count: (unit: WarUnit) => number) => view.units.reduce((sum, u) => sum + count(u), 0);
+  const { start, casualties, captured } = losses(view);
+  const count = (men: number) => men.toLocaleString("en-US");
   const name = areaName(view, view.briefing.objective);
   return (
     <div className="ending" role="dialog" aria-label="The war is over">
       <h2>{view.winner === view.side ? `You hold ${name}` : `The Germans hold ${name}`}</h2>
-      <p>{view.winner === view.side ? "The two beachheads are joined." : "The beachheads are still apart."} You lost {(total(startMen) - total(fitMen)).toLocaleString("en-US")} of {total(startMen).toLocaleString("en-US")} soldiers killed or wounded.</p>
+      <p>{view.winner === view.side ? "The two beachheads are joined." : "The beachheads are still apart."} Of your {count(start)} soldiers, {count(casualties)} were killed or wounded{captured > 0 && ` and ${count(captured)} were captured`}.</p>
       <button className="main" disabled={busy} onClick={restart}>Play again</button>
     </div>
   );

@@ -12,6 +12,7 @@
 - **Retreats** go up to four hexagons back, because one step is only a field away.
 - **Troops next to an enemy** move at a third of their speed, and supplies can't pass through ground an enemy covers. Otherwise units would slip past each other in open fields.
 - **Short steps add up** within an hour, so roads are fast even though the war runs hour by hour.
+- **Units keep their way once they set off.** A battalion that found its own route doesn't turn back because a safer one opens. It looks for another only if its order can't use the old one any more, or if it is pushed off it.
 - **Unseen changes stay hidden,** named places included. A side learns it lost ground only when its troops can see it or a unit of theirs was lost there. Otherwise a trail of changing hexagons would give away a hidden march. Troops also choose their way using only what their side knows, so the way they turn gives nothing away. Losing supplies can still hint at an unseen enemy, as it would in the field.
 
 **Rejected:**

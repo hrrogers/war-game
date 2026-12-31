@@ -1,4 +1,5 @@
 import { averageMorale, fitMen, type SideView, type WarUnit } from "../../server/src/war.ts";
+import { planRoute } from "./planning.ts";
 
 const pad = (value: number) => String(value).padStart(2, "0");
 export const hourText = (hourOfDay: number) => `${pad(hourOfDay)}:00`;
@@ -33,6 +34,15 @@ export function shortName(unit: WarUnit): string {
 }
 
 export const startMen = (unit: WarUnit) => unit.companies.reduce((total, c) => total + c.start, 0);
+/** This side's losses so far. Captured soldiers were still fit, so they are counted apart. */
+export function losses(view: SideView): { start: number; casualties: number; captured: number } {
+  const sum = (units: WarUnit[], count: (unit: WarUnit) => number) => units.reduce((total, u) => total + count(u), 0);
+  return {
+    start: sum(view.units, startMen),
+    casualties: sum(view.units, (u) => startMen(u) - fitMen(u)),
+    captured: sum(view.units.filter((u) => u.status === "captured"), fitMen),
+  };
+}
 export function ammunition(unit: WarUnit): number {
   const men = fitMen(unit);
   return men === 0 ? 0 : Math.round(unit.companies.reduce((total, c) => total + c.ammo * c.fit, 0) / men);
@@ -41,19 +51,24 @@ export const morale = (unit: WarUnit) => Math.round(averageMorale(unit));
 
 export function describe(view: SideView, unit: WarUnit): string {
   const name = (id: string) => placeIn(view, id);
-  if (unit.status === "waiting") return `Due ${dateTime(view, unit.arrivesHour)}`;
+  if (unit.status === "waiting") {
+    return unit.arrivesHour > view.hour ? `Due ${dateTime(view, unit.arrivesHour)}` : `Can't get into ${name(unit.area)} yet`;
+  }
   if (unit.status === "destroyed") return "Destroyed";
   if (unit.status === "captured") return "Captured";
   const battle = view.battles.find((b) => b.id === unit.battleId);
-  if (battle) return `Fighting at ${name(battle.area)}`;
+  if (battle) return `Fighting at ${name(battle.area)}${unit.pending ? `. New orders for ${name(unit.pending.order.area)} wait until it ends` : ""}`;
   if (unit.pending) return `New orders for ${name(unit.pending.order.area)} arrive at ${clock(view, unit.pending.effectiveHour)}`;
   if (unit.moving) return `Marching to ${name(unit.moving.to)}, there at ${clock(view, unit.moving.arrivesHour)}`;
   if (!unit.order) return "Waiting for orders";
   const { order, startHour } = unit.order;
   if (order.area === unit.area) return `Holding ${name(order.area)}`;
   if (order.goal !== "seize") return `Can't reach ${name(order.area)} yet`;
-  if (view.hour < startHour) return `Attacks toward ${name(order.area)} from ${clock(view, startHour)}`;
+  if (view.hour < startHour) return `Moves on ${name(order.area)} from ${clock(view, startHour)}`;
   if (view.hour < unit.restUntil) return `Resting until ${clock(view, unit.restUntil)}, then ${name(order.area)}`;
   if (averageMorale(unit) < view.briefing.minAttackMorale) return "Too shaken to attack";
+  const assault = planRoute(view, unit, order.area, "seize", unit.order.path ?? unit.order.route)?.assault;
+  const retry = assault ? view.nextAttack[assault] ?? 0 : 0;
+  if (assault && retry > view.hour) return `Can attack ${name(assault)} again at ${clock(view, retry)}`;
   return `Waiting for its turn to attack toward ${name(order.area)}`;
 }

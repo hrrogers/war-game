@@ -8,12 +8,12 @@ import { hexCorners } from "../../server/src/hexmap.ts";
 import type { SideView, WarUnit } from "../../server/src/war.ts";
 import { fitMen } from "../../server/src/war.ts";
 import { describe, placeIn, shortName } from "./format.ts";
-import { extendPath, planRoute, type DrawnPath } from "./planning.ts";
+import { extendPath, planRoute, type DrawnPath, type Goal } from "./planning.ts";
 
 setWorkerUrl(workerUrl);
 
 type Props = {
-  view: SideView; selected: string[]; area: string | null; drawn: DrawnPath | null;
+  view: SideView; selected: string[]; area: string | null; drawn: DrawnPath | null; goal: Goal;
   select: (ids: string[]) => void; chooseArea: (id: string) => void; draw: (path: DrawnPath) => void;
 };
 type Line = { from: string; to: string; kind: "order" | "plan"; last: boolean };
@@ -51,7 +51,7 @@ function styleFor({ briefing }: SideView): StyleSpecification {
 }
 
 /** The way current orders and the plan being made will go. */
-function moveLines(view: SideView, selected: string[], area: string | null, drawn: DrawnPath | null): Line[] {
+function moveLines(view: SideView, selected: string[], area: string | null, drawn: DrawnPath | null, goal: Goal): Line[] {
   const lines = new Map<string, Line>();
   const add = (start: string, steps: string[], kind: Line["kind"]) => {
     let from = start;
@@ -63,15 +63,16 @@ function moveLines(view: SideView, selected: string[], area: string | null, draw
   for (const unit of view.units) {
     const given = unit.pending ?? unit.order;
     if (unit.status !== "active" || !given || selected.includes(unit.id)) continue;
-    const { order, path } = given;
-    const goal = order.goal === "seize" ? "seize" : "hold";
-    add(unit.area, (planRoute(view, unit, order.area, goal, path) ?? planRoute(view, unit, order.area, goal))?.steps ?? [], "order");
+    const { order } = given;
+    const path = given.path ?? given.route;
+    const aim = order.goal === "seize" ? "seize" : "hold";
+    add(unit.area, (planRoute(view, unit, order.area, aim, path) ?? planRoute(view, unit, order.area, aim))?.steps ?? [], "order");
   }
   // While drawing, the path shows even if the order it's for can't use it yet.
   if (drawn) add(drawn[0]!, drawn.slice(1), "plan");
   for (const unit of view.units) {
     if (!area || unit.status !== "active" || !selected.includes(unit.id)) continue;
-    add(unit.area, planRoute(view, unit, area, view.controllers[area] === view.side ? "hold" : "seize", drawn)?.steps ?? [], "plan");
+    add(unit.area, planRoute(view, unit, area, goal, drawn)?.steps ?? [], "plan");
   }
   return [...lines.values()];
 }
@@ -85,7 +86,7 @@ function stroke(from: Point, to: Point, last: boolean): Point[][] {
   return [[from, to], [wing(0.6), to, wing(-0.6)]];
 }
 
-export function MapView({ view, selected, area, drawn, select, chooseArea, draw }: Props) {
+export function MapView({ view, selected, area, drawn, goal, select, chooseArea, draw }: Props) {
   const box = useRef<HTMLDivElement>(null);
   const [map, setMap] = useState<MapLibre | null>(null);
   const [slots, setSlots] = useState<Map<string, HTMLElement>>(new Map());
@@ -135,9 +136,9 @@ export function MapView({ view, selected, area, drawn, select, chooseArea, draw 
     map.getSource<GeoJSONSource>("sides")!.setData(collection(briefing.areas
       .filter((a) => briefing.hexagons!.terrain[a.terrain!]!.hours !== null).map((a) => polygon(cell(a.id), { side: view.controllers[a.id] }))));
     map.getSource<GeoJSONSource>("chosen")!.setData(collection(area ? [line(cell(area))] : []));
-    map.getSource<GeoJSONSource>("moves")!.setData(collection(moveLines(view, selected, area, drawn).flatMap(({ from, to, kind, last }) =>
+    map.getSource<GeoJSONSource>("moves")!.setData(collection(moveLines(view, selected, area, drawn, goal).flatMap(({ from, to, kind, last }) =>
       stroke(at.get(from)!.position, at.get(to)!.position, last).map((points) => line(points, { kind })))));
-  }, [map, view, selected, area, drawn]);
+  }, [map, view, selected, area, drawn, goal]);
 
   /** The hexagon under the pointer, which is the one with the nearest center. */
   const hexAt = ({ clientX, clientY }: PointerEvent): string | null => {

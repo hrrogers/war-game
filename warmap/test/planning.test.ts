@@ -3,8 +3,8 @@ import { readFileSync } from "node:fs";
 import { test } from "node:test";
 import { loadWarData } from "../../server/src/simulate.ts";
 import { advanceHour, createWar, giveCommand, viewFor, type War } from "../../server/src/war.ts";
-import { clock, dateTime, placeIn, shortName } from "../src/format.ts";
-import { attackRoom, buildOrders, extendPath, pathChecks, planRoute, schedule, togetherHour, type Draft, type DrawnPath } from "../src/planning.ts";
+import { clock, dateTime, describe, losses, placeIn, shortName } from "../src/format.ts";
+import { attackRoom, buildOrders, extendPath, newDraft, pathChecks, planRoute, schedule, togetherHour, type Draft, type DrawnPath } from "../src/planning.ts";
 
 const data = loadWarData();
 const view = (war: War) => viewFor(war, data, "american");
@@ -175,12 +175,70 @@ test("the attack time shown waits for a failed attack's delay", () => {
 
 test("the player is warned when an order runs out before the battalion gets there", () => {
   const war = createWar(data, 1);
-  const late = (lastsHours: number) => schedule(view(war), pick(war, "us-502-1"), "ingouf-farm", { ...draft, timing: 12, lastsHours })[0]!.tooLate;
-  assert.equal(late(12), true);
-  assert.equal(late(24), false);
-  send(war, ["us-502-1"], "ingouf-farm", { timing: 12, lastsHours: 12 });
-  while (!war.winner) advanceHour(war, data);
-  assert.equal(war.battlesFought, 0);
+  const late = (lastsHours: number) => schedule(view(war), pick(war, "us-502-1"), "brevands", { ...draft, goal: "hold", lastsHours })[0]!.tooLate;
+  assert.equal(late(2), true);
+  assert.equal(late(12), false);
+  send(war, ["us-502-1"], "brevands", { goal: "hold", lastsHours: 2 });
+  for (let i = 0; i < 12; i += 1) advanceHour(war, data);
+  assert.notEqual(unit(war, "us-502-1").area, "brevands");
+});
+
+test("an attack planned a day ahead strikes on time with its artillery", () => {
+  for (const [timing, lastsHours] of [[24, 24], [24, 12], [15, 12]] as const) {
+    const war = createWar(data, 1);
+    send(war, ["us-502-1"], "ingouf-farm", { timing, lastsHours, artillery: { "us-502-1": 4 } });
+    runUntil(war, () => war.battles.length > 0);
+    assert.equal(war.hour, timing);
+    assert.equal(war.battles[0]!.missions.american, 4);
+  }
+});
+
+test("several battalions can march into empty enemy ground at once", () => {
+  const war = createWar(data, 1);
+  // Next to the crossing, close enough to see that nobody holds it.
+  for (const id of ["us-501-1", "us-501-2"]) unit(war, id).area = "hex-17-5";
+  const ids = ["us-501-1", "us-501-2"];
+  const plan = planRoute(view(war), pick(war, "us-501-1")[0]!, "river-crossing", "seize")!;
+  assert.equal(plan.assault, null);
+  assert.deepEqual(attackRoom(view(war), pick(war, ...ids), "river-crossing"), []);
+  send(war, ids, "river-crossing");
+  runUntil(war, () => war.controllers["river-crossing"] === "american");
+  assert.equal(war.hour, Math.ceil(plan.arrivesHour));
+  assert.ok(pick(war, ...ids).every((u) => u.area === "river-crossing"));
+});
+
+test("enemy ground is only treated as empty when someone can see it", () => {
+  const war = createWar(data, 1);
+  const assault = (from: string) => {
+    unit(war, "us-501-1").area = from;
+    return planRoute(view(war), pick(war, "us-501-1")[0]!, "river-crossing", "seize")!.assault;
+  };
+  for (const u of war.units) if (u.side === "american") u.area = "saint-come-du-mont";
+  assert.equal(assault("saint-come-du-mont"), "river-crossing", "nobody can see it");
+  assert.equal(assault("hex-17-5"), null);
+  unit(war, "de-fjr6-2").area = "river-crossing";
+  assert.equal(assault("hex-17-5"), "river-crossing", "Germans are seen there");
+});
+
+test("the status line explains why a battalion is waiting", () => {
+  const war = createWar(data, 1);
+  const waiting = unit(war, "us-502-1");
+  waiting.area = "hex-9-6";
+  war.controllers["hex-9-6"] = "american";
+  war.hour = 10;
+  waiting.order = { order: { goal: "seize", area: "ingouf-farm", deadlineMinutes: 600, maxCasualtyShare: 0.35, onFailure: "withdraw" }, startHour: 0, expiresHour: 40 };
+  const text = (id: string) => describe(view(war), pick(war, id)[0]!);
+  assert.equal(text("us-502-1"), "Waiting for its turn to attack toward Ingouf Farm");
+  war.nextAttack["american ingouf-farm"] = 16;
+  assert.equal(text("us-502-1"), "Can attack Ingouf Farm again at 14:00");
+  war.nextAttack = {};
+  runUntil(war, () => war.battles.length > 0);
+  send(war, ["us-502-1"], "saint-come-du-mont", { goal: "hold" });
+  assert.equal(text("us-502-1"), "Fighting at Ingouf Farm. New orders for Saint-Côme-du-Mont wait until it ends");
+  const tanks = unit(war, "us-cca-tank");
+  assert.match(text("us-cca-tank"), /^Due June/);
+  tanks.arrivesHour = war.hour - 1;
+  assert.equal(text("us-cca-tank"), "Can't get into Saint-Côme-du-Mont yet");
 });
 
 test("a drawn path nobody can follow is never swapped for another way", () => {
@@ -241,4 +299,20 @@ test("times and names read as a player expects", () => {
   assert.equal(shortName(now.units.find((u) => u.id === "us-cca-tank")!), "Tank");
   assert.equal(placeIn(now, "causeway"), "the causeway");
   assert.equal(placeIn(now, "hex-12-8"), "fields 1 km north of Carentan");
+});
+
+test("troops told to hold don't give up sooner than troops with no orders", () => {
+  const now = view(createWar(data, 1));
+  assert.deepEqual([newDraft(now, now.units, "brevands").goal, newDraft(now, now.units, "brevands").maxCasualtyShare], ["hold", 0.5]);
+  assert.deepEqual([newDraft(now, now.units, "carentan").goal, newDraft(now, now.units, "carentan").maxCasualtyShare], ["seize", 0.35]);
+  assert.ok(0.5 >= data.rules.ai.maxCasualtyShareDefend);
+});
+
+test("captured soldiers count as losses, apart from the killed and wounded", () => {
+  const war = createWar(data, 1);
+  const unit = war.units.find((u) => u.id === "us-502-1")!;
+  Object.assign(unit.companies[0]!, { fit: 60, wounded: 30, killed: 20 });
+  assert.deepEqual(losses(view(war)), { start: 5775, casualties: 50, captured: 0 });
+  unit.status = "captured";
+  assert.deepEqual(losses(view(war)), { start: 5775, casualties: 50, captured: 362 });
 });

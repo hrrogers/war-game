@@ -1,7 +1,6 @@
 // The war server's rules: units, orders, movement, supply, support and battles, one hour at a time.
 // The state is plain data, so a war can be saved as JSON and carried on later.
-import type { BattleResult } from "../../contracts/messages.ts";
-import { runBattle } from "./battle.ts";
+import { runBattle, type BattleReport } from "./battle.ts";
 import type { AreaSetup, BattalionSetup, Campaign, CombatRules, Order, Point, Side, WarRules } from "./data.ts";
 import { hexDistance } from "./hexmap.ts";
 import { createRandom } from "./random.ts";
@@ -19,6 +18,8 @@ export type UnitOrder = {
   expiresHour: number;
   /** When a player drew the way: where it starts, then the areas to pass through. Otherwise the unit finds its own. */
   path?: string[];
+  /** The way the unit found for itself, kept from when it sets off so that it doesn't turn back halfway. Starts where it set off. */
+  route?: string[];
 };
 export type WarUnit = {
   id: string;
@@ -30,7 +31,10 @@ export type WarUnit = {
   companies: WarCompany[];
   ammoReserve: number;
   maxAmmoReserve: number;
-  /** Missions assigned to this unit and not yet fired. */
+  /**
+   * Missions assigned to this unit and not yet fired, including any for a pending order.
+   * A new order can use these plus the side's pool.
+   */
   artillery: number;
   order: UnitOrder | null;
   pending: (UnitOrder & { effectiveHour: number }) | null;
@@ -41,11 +45,12 @@ export type WarUnit = {
   inSupply: boolean;
 };
 export type WarBattle = {
-  id: string; area: string; attacker: Side; attackers: string[]; defenders: string[]; endsHour: number;
+  id: string; area: string; attacker: Side; attackers: string[]; defenders: string[]; startedHour: number; endsHour: number;
   /** Artillery missions each side brought to the battle. */
   missions: Record<Side, number>;
-  result: BattleResult; attackerReserve: number; defenderReserve: number;
-};
+  /** Missions fired up to this minute came out of an earlier day's support. */
+  dayStartMinute: number;
+} & BattleReport;
 export type WarLogEntry = { hour: number; visibleTo: Side[]; text: string };
 export type War = {
   version: 1;
@@ -213,6 +218,20 @@ export function closeDelay(campaign: Ground, enemyAreas: Iterable<string>): ((fr
   return (from, to) => (close.has(from) && close.has(to) ? hexagons.closeSlowdown : 1);
 }
 
+/**
+ * The route a unit takes to follow an order. The browser map uses this too, so its preview matches the server.
+ * Only an attack may enter enemy ground, and it goes through friendly ground as far as the target if it can.
+ * `delay` makes it steer around known enemies on a hexagon map.
+ */
+export function orderRoute(
+  campaign: RoadNetwork, from: string, order: Pick<Order, "goal" | "area">, isFriendly: (area: string) => boolean,
+  delay?: (from: string, to: string) => number,
+) {
+  if (order.goal !== "seize") return findRoute(campaign, from, order.area, isFriendly, delay);
+  return findRoute(campaign, from, order.area, (a) => a === order.area || isFriendly(a), delay)
+    ?? findRoute(campaign, from, order.area, () => true, delay);
+}
+
 export function hourOfDay(campaign: Campaign, hour: number): number {
   return (new Date(campaign.startsAt).getUTCHours() + hour) % 24;
 }
@@ -265,6 +284,8 @@ function log(war: War, visibleTo: Side[], text: string) {
 }
 const activeIn = (war: War, area: string, side: Side) =>
   war.units.filter((u) => u.status === "active" && u.area === area && u.side === side);
+/** Troops fighting elsewhere have left their area open, so they can't defend it. */
+const isDefended = (war: War, area: string, side: Side) => activeIn(war, area, side).some((u) => !u.battleId);
 const battleAt = (war: War, area: string) => war.battles.some((b) => b.area === area);
 const enemyAreas = (war: War, side: Side) => new Set(war.units.filter((u) => u.status === "active" && u.side !== side).map((u) => u.area));
 const seenBy = (war: War, data: WarData, side: Side) =>
@@ -305,8 +326,12 @@ function returnArtillery(war: War, unit: WarUnit) {
 }
 
 /** Gives a command for one side. Returns what was wrong with it, or null if it was accepted. */
-/** The hour an order given now runs out. The browser map uses this too. */
-export const orderExpires = (hour: number, deadlineMinutes: number) => hour + Math.ceil(deadlineMinutes / 60);
+/**
+ * The hour an order runs out. It counts from when the unit can start, so a delayed attack gets its full time.
+ * The browser map uses this too.
+ */
+export const orderExpires = (effectiveHour: number, startHour: number, deadlineMinutes: number) =>
+  Math.max(effectiveHour, startHour) + Math.ceil(deadlineMinutes / 60);
 
 export function giveCommand(war: War, data: WarData, side: Side, command: Command): string | null {
   if (war.winner) return "The war is over.";
@@ -332,9 +357,10 @@ export function giveCommand(war: War, data: WarData, side: Side, command: Comman
   const missions = command.artilleryMissions ?? 0;
   const startHour = command.startHour ?? war.hour;
   if (!knownArea(order.area)) return "Unknown area.";
-  if (!(Number.isFinite(order.deadlineMinutes) && order.deadlineMinutes > 0)) return "The deadline must be later than now.";
+  if (!Number.isSafeInteger(order.deadlineMinutes) || order.deadlineMinutes < 1) return "The deadline must be a whole number of minutes, 1 or more.";
   if (!(order.maxCasualtyShare >= 0 && order.maxCasualtyShare <= 1)) return "The casualty limit must be between 0 and 1.";
   if (!Number.isSafeInteger(startHour) || startHour < 0) return "The start hour must be a whole number.";
+  const effectiveHour = war.hour + rules.orderDelayHours;
   if (!Number.isSafeInteger(missions) || missions < 0) return "Artillery missions must be a whole number, 0 or more.";
   if (missions > support.artillery + unit.artillery) return "Not enough artillery missions left today.";
   // A marching unit may already have left, so its path can also start from the area it is about to reach.
@@ -348,9 +374,7 @@ export function giveCommand(war: War, data: WarData, side: Side, command: Comman
   support.artillery -= missions;
   unit.artillery = missions;
   unit.pending = {
-    order: { ...order }, startHour,
-    expiresHour: orderExpires(war.hour, order.deadlineMinutes),
-    effectiveHour: war.hour + rules.orderDelayHours,
+    order: { ...order }, startHour, expiresHour: orderExpires(effectiveHour, startHour, order.deadlineMinutes), effectiveHour,
     ...(path && checked ? { path: [checked.start, ...path] } : {}),
   };
   return null;
@@ -371,6 +395,7 @@ function bomb(war: War, data: WarData, side: Side, area: string) {
       company.wounded += lost - killed;
       company.morale = Math.max(0, company.morale - airStrike.moraleLoss);
     }
+    if (fitMen(unit) === 0) destroy(war, unit);
   }
   // Attacks on the roads slow troops who haven't reached the front yet.
   for (const unit of war.units) {
@@ -382,7 +407,7 @@ function bomb(war: War, data: WarData, side: Side, area: string) {
 /** Moves a beaten unit to a neighboring friendly area, or captures it if there is none. */
 function retreat(war: War, data: WarData, unit: WarUnit) {
   const from = unit.area;
-  const safe = (area: string) => war.controllers[area] === unit.side && activeIn(war, area, enemyOf(unit.side)).length === 0 && !battleAt(war, area);
+  const safe = (area: string) => war.controllers[area] === unit.side && !isDefended(war, area, enemyOf(unit.side)) && !battleAt(war, area);
   const holder = believes(war, unit.side, seenBy(war, data, unit.side));
   const toSupply = (area: string) => Math.min(...data.campaign.sides[unit.side].supplySources.map((source) =>
     findRoute(data.campaign, area, source, (a) => holder(a) === unit.side)?.hours ?? 1000));
@@ -435,14 +460,21 @@ function merge(data: WarData, units: WarUnit[], order: Order): BattalionSetup {
   };
 }
 
+/** The defenders' cover, less when they are attacked from several directions or have only just taken the ground. */
+export function coverAt(war: War, { rules }: WarData, area: AreaSetup, directions: number): number {
+  const taken = war.takenAt[area.id];
+  const undug = taken === undefined ? 0 : Math.max(0, 1 - (war.hour - taken) / rules.digInHours);
+  return Math.max(rules.minCover,
+    area.defenderCover - rules.flankCoverLoss * (directions - 1) - rules.newPositionCoverLoss * undug);
+}
+
 function startBattle(war: War, data: WarData, area: AreaSetup, attackers: WarUnit[], defenders: WarUnit[], seed: number) {
   const { campaign, rules } = data;
   const directions = new Set(attackers.map((u) => u.area)).size;
-  const taken = war.takenAt[area.id];
-  const undug = taken === undefined ? 0 : Math.max(0, 1 - (war.hour - taken) / rules.digInHours);
-  const cover = Math.max(rules.minCover,
-    area.defenderCover - rules.flankCoverLoss * (directions - 1) - rules.newPositionCoverLoss * undug);
   const [attackLead, defenseLead] = [attackers[0]!, defenders[0]!];
+  // The attack stops when its order runs out or the war ends.
+  const lastHour = Math.min(attackLead.order!.expiresHour, campaign.durationHours);
+  const attackOrder = { ...attackLead.order!.order, deadlineMinutes: (lastHour - war.hour) * 60 };
   const defaultHold: Order = {
     goal: "hold", area: area.id, deadlineMinutes: rules.battleDeadlineMinutes,
     maxCasualtyShare: rules.ai.maxCasualtyShareDefend, onFailure: "withdraw",
@@ -452,8 +484,8 @@ function startBattle(war: War, data: WarData, area: AreaSetup, attackers: WarUni
   const report = runBattle({
     version: 1, name: `Battle of ${area.name}`, note: "", map: area.id,
     startsAt: new Date(Date.parse(campaign.startsAt) + war.hour * 3_600_000).toISOString(),
-    defenderCover: cover,
-    attacker: merge(data, attackers, attackLead.order!.order),
+    defenderCover: coverAt(war, data, area, directions),
+    attacker: merge(data, attackers, attackOrder),
     defender: merge(data, defenders, defenseLead.order?.order ?? defaultHold),
   }, data.combat, { seed, battleId: id, casualtyScale: data.casualtyScale });
   const missions = { american: 0, german: 0 };
@@ -466,7 +498,7 @@ function startBattle(war: War, data: WarData, area: AreaSetup, attackers: WarUni
   war.battles.push({
     id, area: area.id, attacker: attackLead.side,
     attackers: attackers.map((u) => u.id), defenders: defenders.map((u) => u.id),
-    missions, endsHour: war.hour + Math.max(1, Math.ceil(report.result.elapsedMinutes / 60)), ...report,
+    missions, dayStartMinute: 0, startedHour: war.hour, endsHour: war.hour + Math.max(1, Math.ceil(report.result.elapsedMinutes / 60)), ...report,
   });
   const from = directions > 1 ? ` from ${directions} directions` : "";
   log(war, [attackLead.side], `${attackers.map((u) => u.name).join(" and ")} ${attackers.length > 1 ? "attack" : "attacks"} ${area.name}${from}.`);
@@ -498,9 +530,9 @@ function finishBattle(war: War, data: WarData, battle: WarBattle) {
       }
     }
   }
-  // Support that was assigned but never fired goes back to the side that owns it.
+  // Support goes back to the side that owns it, except for missions fired since the last refill.
   for (const side of sides) {
-    const used = result.supportUsed.find((s) => s.side === side && s.kind === "artillery")?.missions ?? 0;
+    const used = battle.artilleryMinutes[side].filter((minute) => minute > battle.dayStartMinute).length;
     war.support[side].artillery += battle.missions[side] - used;
   }
   for (const unit of [...attackers, ...defenders]) if (fitMen(unit) === 0) destroy(war, unit);
@@ -541,7 +573,8 @@ function callReserve(war: War, data: WarData, failed: WarUnit, order: UnitOrder)
   const reserve = near.flatMap((area) => activeIn(war, area, failed.side)).find((u) =>
     u !== failed && !u.battleId && !u.moving && !u.pending && (u.order?.order.goal !== "seize" || u.order.order.area === u.area) && u.restUntil <= war.hour);
   if (!reserve || order.expiresHour <= war.hour) return;
-  reserve.order = { ...order, order: { ...order.order, onFailure: "withdraw" } };
+  const { route: _, ...given } = order;
+  reserve.order = { ...given, order: { ...order.order, onFailure: "withdraw" } };
   log(war, [failed.side], `${reserve.name} takes over the attack from ${failed.name}.`);
 }
 
@@ -574,8 +607,8 @@ function updateSupply(data: WarData, unit: WarUnit, supplied: Set<string>) {
   }
 }
 
-/** The next area on the way to the order's target. */
-function nextStep(war: War, data: WarData, unit: WarUnit, { order, path }: UnitOrder): string | undefined {
+/** The areas on the way to the order's target, in order. Empty if it can't get there now. */
+function findWay(war: War, data: WarData, unit: WarUnit, { order, path, route }: UnitOrder): string[] {
   const { campaign } = data;
   // Routes use only what the unit's side knows. Otherwise the way it turns would give away unseen enemies.
   const seen = campaign.hexagons ? seenBy(war, data, unit.side) : new Set<string>();
@@ -583,38 +616,40 @@ function nextStep(war: War, data: WarData, unit: WarUnit, { order, path }: UnitO
   const friendly = (area: string) => holder(area) === unit.side;
   if (path) {
     const at = path.indexOf(unit.area);
-    if (at >= 0) return path[at + 1];
+    if (at >= 0) return path.slice(at + 1);
     // A unit that isn't on its path, for example after a retreat, joins it at the nearest point.
     const joins = path.flatMap((area) => findRoute(campaign, unit.area, area, (a) => a === area || friendly(a)) ?? []);
-    if (joins.length === 0) return undefined;
-    return joins.reduce((a, b) => (b.hours < a.hours ? b : a)).steps[0];
+    if (joins.length === 0) return [];
+    return joins.reduce((a, b) => (b.hours < a.hours ? b : a)).steps;
   }
+  // Keep going the same way, unless the enemy has taken ground that this order can't enter.
+  const kept = route?.includes(unit.area) ? route.slice(route.indexOf(unit.area) + 1) : [];
+  if (kept.length > 0 && (order.goal === "seize" || kept.every(friendly))) return kept;
   // Units steer around the enemies their side has seen, not the ones it hasn't.
   const known = [...enemyAreas(war, unit.side)].filter((area) => seen.has(area));
-  // Only an attack may enter enemy ground. Every other order keeps to friendly areas.
-  return findRoute(campaign, unit.area, order.area, (a) => order.goal === "seize" || friendly(a), closeDelay(campaign, known))?.steps[0];
+  return orderRoute(campaign, unit.area, order, friendly, closeDelay(campaign, known))?.steps ?? [];
 }
 
 /** Moves the unit one step along its route from this moment on, or returns the area it is ready to assault. */
 function followOrder(war: War, data: WarData, unit: WarUnit, now: number): string | null {
   if (!unit.order || unit.battleId || unit.moving || unit.area === unit.order.order.area) return null;
-  const next = nextStep(war, data, unit, unit.order);
-  if (!next) return null;
+  const way = findWay(war, data, unit, unit.order);
+  const [next] = way;
+  if (!next || battleAt(war, next)) return null;
   const friendly = war.controllers[next] === unit.side;
   // A drawn path can lead out of friendly ground, but only an attack may follow it there.
   if (!friendly && unit.order.order.goal !== "seize") return null;
-  const assault = !friendly || activeIn(war, next, enemyOf(unit.side)).length > 0;
+  const defended = isDefended(war, next, enemyOf(unit.side));
   let leaves = now;
-  if (!assault) {
-    if (battleAt(war, next)) return null;
-  } else {
+  if (defended || !friendly) {
     leaves = Math.max(now, unit.order.startHour, unit.restUntil);
     if (leaves > war.hour || averageMorale(unit) < data.rules.minAttackMorale) return null;
   }
-  if (activeIn(war, next, enemyOf(unit.side)).length > 0) return next;
+  if (defended) return next;
   const { hours } = neighbors(data.campaign, unit.area).find((n) => n.area === next)!;
   const delay = closeDelay(data.campaign, enemyAreas(war, unit.side))?.(unit.area, next) ?? 1;
   unit.moving = { to: next, arrivesHour: leaves + hours * delay };
+  if (!unit.order.path) unit.order.route = [unit.area, ...way];
   return null;
 }
 
@@ -643,15 +678,20 @@ export function advanceHour(war: War, data: WarData) {
   war.hour += 1;
   const random = hourRandom(war.seed, war.hour);
 
+  // Finish battles before the refill, so that yesterday's fire isn't taken from today's support.
+  // The one that ended first goes first, because it decides where beaten troops can fall back to.
+  const endMinute = (b: WarBattle) => b.startedHour * 60 + b.result.elapsedMinutes;
+  for (const battle of war.battles.filter((b) => b.endsHour <= war.hour).sort((a, b) => endMinute(a) - endMinute(b))) finishBattle(war, data, battle);
   if (hourOfDay(campaign, war.hour) === rules.refillHour) {
+    for (const battle of war.battles) battle.dayStartMinute = (war.hour - battle.startedHour) * 60;
     for (const side of sides) {
       const { artilleryPerDay, airStrikesPerDay } = campaign.sides[side].support;
       // Missions already assigned count toward the new day, so support can't be stockpiled.
+      // A battle's count in full until it ends. Counting only the unfired ones would give away how it is going.
       const assigned = sum(war.units.filter((u) => u.side === side).map((u) => u.artillery)) + sum(war.battles.map((b) => b.missions[side]));
       war.support[side] = { artillery: Math.max(0, artilleryPerDay - assigned), airStrikes: airStrikesPerDay };
     }
   }
-  for (const battle of war.battles.filter((b) => b.endsHour <= war.hour)) finishBattle(war, data, battle);
   for (const unit of war.units) {
     if (unit.status !== "waiting" || unit.arrivesHour > war.hour || war.controllers[unit.area] !== unit.side || battleAt(war, unit.area)) continue;
     unit.status = "active";
@@ -689,7 +729,9 @@ export function advanceHour(war: War, data: WarData) {
       }
       unit.moving = null;
       // If the enemy got there first, stop at the edge. The order decides whether to attack.
-      if (activeIn(war, to, enemyOf(unit.side)).length > 0) continue;
+      if (isDefended(war, to, enemyOf(unit.side))) continue;
+      // Only an attack may enter enemy ground, and the ground or the order may have changed during the march.
+      if (war.controllers[to] !== unit.side && unit.order?.order.goal !== "seize") continue;
       unit.area = to;
       readyAt.set(unit, arrivesHour);
       takeControl(war, data, to, unit.side);
@@ -704,15 +746,15 @@ export function advanceHour(war: War, data: WarData) {
     }
     waiting = waiting.filter(isDue);
   }
-  for (const { side, area, units } of assaults.values()) assault(war, data, side, area, units, random);
-
+  // No attack starts in the final hour.
+  if (war.hour < campaign.durationHours) {
+    for (const { side, area, units } of assaults.values()) assault(war, data, side, area, units, random);
+  }
+  updateKnowledge(war, data);
   if (war.hour >= campaign.durationHours) {
-    // Battles still running at the end are settled before the objective is judged.
-    for (const battle of [...war.battles]) finishBattle(war, data, battle);
     war.winner = war.controllers[campaign.objective]!;
     log(war, both, `The war ends with ${areaOf(data, campaign.objective).name} in ${adjective(war.winner)} hands.`);
   }
-  updateKnowledge(war, data);
 }
 
 export type EnemyReport = { area: string; approximateMen: number };

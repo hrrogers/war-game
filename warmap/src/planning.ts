@@ -1,7 +1,7 @@
 // Works out what an order will do, using only this side's view. The server still decides what happens.
 import type { PlayerOrder } from "../../contracts/messages.ts";
 import { hexDistance } from "../../server/src/hexmap.ts";
-import { averageMorale, closeDelay, findRoute, neighbors, orderExpires, supplyReach, type EnemyReport, type SideView, type WarUnit } from "../../server/src/war.ts";
+import { averageMorale, closeDelay, findRoute, neighbors, orderExpires, orderRoute, sightFrom, supplyReach, type EnemyReport, type SideView, type WarUnit } from "../../server/src/war.ts";
 
 export type Goal = PlayerOrder["order"]["goal"];
 export type Timing = "now" | "together" | number;
@@ -16,7 +16,10 @@ export type Draft = {
 
 export type RoutePlan = {
   steps: string[];
-  /** The first area on the way where a fight is expected: a known enemy, or else the enemy-held target. */
+  /**
+   * The first area on the way where a fight is expected: a known enemy, or else the target if it may be defended.
+   * Null if the way looks clear.
+   */
   assault: string | null;
   /** Whether it has to leave friendly ground, which only an attack may do. */
   leaves: boolean;
@@ -36,6 +39,12 @@ export type DrawnPath = string[];
 const ours = (view: SideView, area: string) => view.controllers[area] === view.side;
 const delayFor = (view: SideView) => closeDelay(view.briefing, view.reports.map((r) => r.area));
 
+/** Enemy ground is empty if our troops can see it and report nobody. Unseen ground may be defended. */
+export function looksEmpty(view: SideView, area: string): boolean {
+  return !view.reports.some((r) => r.area === area)
+    && view.units.some((u) => u.status === "active" && sightFrom(view.briefing, u.area).includes(area));
+}
+
 /** The drawn path as this battalion would walk it. A battalion that starts elsewhere joins at the path's beginning. */
 function stepsAlong(view: SideView, unit: WarUnit, drawn: DrawnPath): string[] | null {
   const at = drawn.indexOf(unit.area);
@@ -52,7 +61,7 @@ export function planRoute(view: SideView, unit: WarUnit, target: string, goal: G
   const { briefing } = view;
   const delay = delayFor(view);
   const steps = drawn ? stepsAlong(view, unit, drawn)
-    : findRoute(briefing, unit.area, target, (area) => goal === "seize" || ours(view, area), delay)?.steps;
+    : orderRoute(briefing, unit.area, { goal, area: target }, (area) => ours(view, area), delay)?.steps;
   if (!steps || (goal !== "seize" && steps.some((step) => !ours(view, step)))) return null;
   const known = new Set(view.reports.map((r) => r.area));
   let from = unit.area;
@@ -65,7 +74,7 @@ export function planRoute(view: SideView, unit: WarUnit, target: string, goal: G
       left = true;
       readyHour = Math.max(readyHour, unit.restUntil);
     }
-    if (known.has(step) || (step === target && !ours(view, step))) { assault = step; break; }
+    if (known.has(step) || (step === target && !ours(view, step) && !looksEmpty(view, step))) { assault = step; break; }
     const hours = neighbors(briefing, from).find((n) => n.area === step)!.hours * (delay?.(from, step) ?? 1);
     if (left) approachHours += hours;
     else readyHour += hours;
@@ -75,7 +84,7 @@ export function planRoute(view: SideView, unit: WarUnit, target: string, goal: G
   return { steps, assault, leaves: left || assault !== null, from, readyHour, approachHours, arrivesHour: readyHour + approachHours };
 }
 
-/** The first hour when every battalion can attack at once. */
+/** The first hour when every battalion can attack, or arrive, at once. */
 export function togetherHour(view: SideView, units: WarUnit[], target: string, drawn: DrawnPath | null = null): number {
   return Math.ceil(Math.max(view.hour + view.briefing.orderDelayHours, ...units.flatMap((unit) => {
     const plan = planRoute(view, unit, target, "seize", drawn);
@@ -103,6 +112,15 @@ export function attackRoom(
   });
 }
 
+/** Defenders hold on longer than attackers unless told otherwise, as they do when they have no orders. */
+export function newDraft(view: SideView, units: WarUnit[], area: string): Draft {
+  const holding = ours(view, area);
+  return {
+    goal: holding ? "hold" : "seize", timing: "together", maxCasualtyShare: holding ? 0.5 : 0.35, onFailure: "withdraw", lastsHours: 24,
+    artillery: Object.fromEntries(units.map((u) => [u.id, u.artillery])),
+  };
+}
+
 /** What one battalion will do with the order being made. */
 export type Schedule = {
   unit: WarUnit;
@@ -121,13 +139,14 @@ export type Schedule = {
 
 /** The times for the exact orders `buildOrders` sends, as far as this side knows. */
 export function schedule(view: SideView, units: WarUnit[], target: string, draft: Draft, drawn: DrawnPath | null = null): Schedule[] {
-  const together = togetherHour(view, units, target, drawn);
-  const expires = orderExpires(view.hour, draft.lastsHours * 60);
+  const strikeHour = draft.timing === "together" ? togetherHour(view, units, target, drawn) : draft.timing;
   return units.map((unit) => {
     const plan = planRoute(view, unit, target, draft.goal, drawn);
-    // Battalions with farther to go set off earlier, so that they all strike in the same hour.
-    const startHour = draft.goal !== "seize" || draft.timing === "now" ? view.hour
-      : draft.timing === "together" ? Math.max(view.hour, Math.floor(together - (plan?.approachHours ?? 0))) : draft.timing;
+    // The server holds troops at the edge of enemy ground until their start hour, even when it is empty.
+    // Those with farther to go across it start earlier, so that everyone strikes in the same hour.
+    const startHour = draft.goal !== "seize" || strikeHour === "now" ? view.hour
+      : Math.max(view.hour, Math.floor(strikeHour - (plan?.approachHours ?? 0)));
+    const expires = orderExpires(view.hour + view.briefing.orderDelayHours, startHour, draft.lastsHours * 60);
     let thereHour = plan && plan.arrivesHour;
     if (plan?.leaves) thereHour = Math.max(plan.readyHour, startHour) + plan.approachHours;
     // Battles start on the hour, and not before a failed attack may be tried again.
