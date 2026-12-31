@@ -4,7 +4,8 @@ import type { Order } from "../src/data.ts";
 import { loadWarData } from "../src/simulate.ts";
 import { advanceHour, createWar, fitMen, giveCommand, viewFor, type Command, type War } from "../src/war.ts";
 
-const data = loadWarData();
+// The first map has only nine areas, so each rule is easy to set up. hexmap.test.ts covers the hexagon map.
+const data = loadWarData("areas");
 const order = (goal: Order["goal"], area: string, more: Partial<Order> = {}): Order =>
   ({ goal, area, deadlineMinutes: 2880, maxCasualtyShare: 0.35, onFailure: "withdraw", ...more });
 const give = (war: War, unitId: string, o: Order, more: Partial<Extract<Command, { kind: "order" }>> = {}) =>

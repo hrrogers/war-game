@@ -1,9 +1,9 @@
 import { command } from "./commander.ts";
-import { loadCampaign, loadPlans, loadRules, loadSettings, loadWarRules, type Plans, type Side } from "./data.ts";
+import { loadCampaign, loadPlans, loadRules, loadSettings, loadWarRules, type MapKind, type Plans, type Side } from "./data.ts";
 import { advanceHour, createWar, sides, type War, type WarData } from "./war.ts";
 
-export const loadWarData = (): WarData => ({
-  campaign: loadCampaign(), rules: loadWarRules(), combat: loadRules(), casualtyScale: loadSettings().combat.casualtyScale,
+export const loadWarData = (map?: MapKind): WarData => ({
+  campaign: loadCampaign(map), rules: loadWarRules(), combat: loadRules(), casualtyScale: loadSettings().combat.casualtyScale,
 });
 
 export type PlanChoice = Record<Side, string>;

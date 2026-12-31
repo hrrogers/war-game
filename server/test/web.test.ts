@@ -92,6 +92,6 @@ test("advancing can stop at the first report", () => {
   const seize = { ...hold, goal: "seize", area: "causeway" };
   assert.equal(fresh.command({ kind: "order", unitId: "us-502-1", order: seize }), null);
   assert.equal(fresh.advance({ hours: 24, stopAtReport: true }), null);
-  assert.equal(fresh.view().hour, 3);
+  assert.equal(fresh.view().hour, 2);
   assert.equal(fresh.view().log.length, 1);
 });

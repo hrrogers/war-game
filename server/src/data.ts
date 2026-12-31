@@ -1,5 +1,6 @@
 import { readFileSync } from "node:fs";
 import type { BattleStart } from "../../contracts/messages.ts";
+import { withHexagons, type Hex, type HexMap } from "./hexmap.ts";
 
 export type Side = BattleStart["attacker"];
 export type Order = BattleStart["orders"][number]["order"];
@@ -93,6 +94,10 @@ export type AreaSetup = {
   defenderCover: number;
   /** The most battalions each side can fit into one battle here. */
   frontage: number;
+  /** Set on hexagon maps: where it is, its kind of ground, and whether it is a named place. */
+  hex?: Hex;
+  terrain?: string;
+  landmark?: boolean;
 };
 export type Campaign = {
   version: number;
@@ -106,7 +111,9 @@ export type Campaign = {
   /** Water drawn on the map. It has no effect on the rules. */
   sketch: { rivers: Point[][]; marshes: Point[][] };
   /** `attackLimit` is the most battalions that can attack along this approach at once. */
-  links: Array<{ between: [string, string]; hours: number; attackLimit: number }>;
+  links: Array<{ between: [string, string]; hours: number; attackLimit: number; road?: boolean }>;
+  /** Set on hexagon maps, which also have rules for sight, retreats and moving close to the enemy. */
+  hexagons?: Pick<HexMap, "origin" | "hexMeters" | "sightSteps" | "retreatSteps" | "closeSlowdown" | "terrain">;
   sides: Record<Side, { supplySources: string[]; support: { artilleryPerDay: number; airStrikesPerDay: number } }>;
   units: WarUnitSetup[];
 };
@@ -150,6 +157,11 @@ export type Plan = { name: string; groups: Array<{ units: string[]; route: strin
 export type Plans = Record<Side, Record<string, Plan>>;
 export type ClockSettings = { mapHoursPerMinute: number; battleMinutesPerMinute: number; pauseWhenEmpty: boolean };
 
-export const loadCampaign = (): Campaign => load("carentan.json");
+/** "hexagons" is the map players draw on. "areas" is the first, simpler map with nine areas. */
+export type MapKind = "hexagons" | "areas";
+export const loadCampaign = (map: MapKind = "hexagons"): Campaign => {
+  const campaign = load<Campaign>("carentan.json");
+  return map === "areas" ? campaign : withHexagons(campaign, load<HexMap>("carentan-hexagons.json"));
+};
 export const loadWarRules = (): WarRules => load("war-rules.json");
 export const loadPlans = (): Plans => load("plans.json");

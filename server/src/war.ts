@@ -3,6 +3,7 @@
 import type { BattleResult } from "../../contracts/messages.ts";
 import { runBattle } from "./battle.ts";
 import type { AreaSetup, BattalionSetup, Campaign, CombatRules, Order, Point, Side, WarRules } from "./data.ts";
+import { hexDistance } from "./hexmap.ts";
 import { createRandom } from "./random.ts";
 
 export type WarData = { campaign: Campaign; rules: WarRules; combat: CombatRules; casualtyScale: number };
@@ -16,6 +17,8 @@ export type UnitOrder = {
   /** Assaults wait until this hour, so several battalions can attack together. */
   startHour: number;
   expiresHour: number;
+  /** When a player drew the way: where it starts, then the areas to pass through. Otherwise the unit finds its own. */
+  path?: string[];
 };
 export type WarUnit = {
   id: string;
@@ -31,6 +34,7 @@ export type WarUnit = {
   artillery: number;
   order: UnitOrder | null;
   pending: (UnitOrder & { effectiveHour: number }) | null;
+  /** The hour can be a fraction, because hexagons take less than an hour to cross. */
   moving: { to: string; arrivesHour: number } | null;
   battleId: string | null;
   restUntil: number;
@@ -48,6 +52,8 @@ export type War = {
   seed: number;
   hour: number;
   controllers: Record<string, Side>;
+  /** Hexagon maps only: who each side last knew to hold each area. Views use this instead of `controllers`. */
+  known?: Record<Side, Record<string, Side>>;
   /** The hour each captured area changed hands. New owners need time to dig in. */
   takenAt: Record<string, number>;
   units: WarUnit[];
@@ -61,7 +67,7 @@ export type War = {
 };
 
 export type Command =
-  | { kind: "order"; unitId: string; order: Order; startHour?: number; artilleryMissions?: number }
+  | { kind: "order"; unitId: string; order: Order; startHour?: number; artilleryMissions?: number; path?: string[] }
   | { kind: "air_strike"; area: string };
 
 export const sides: Side[] = ["american", "german"];
@@ -81,6 +87,11 @@ function areaOf(data: WarData, id: string): AreaSetup {
   if (!area) throw new Error(`Unknown area: ${id}`);
   return area;
 }
+/** An area's name inside a sentence. */
+const placeName = (data: WarData, id: string) => {
+  const { name, landmark } = areaOf(data, id);
+  return landmark === false ? name.charAt(0).toLowerCase() + name.slice(1) : name;
+};
 function unitOf(war: War, id: string): WarUnit {
   const unit = war.units.find((u) => u.id === id);
   if (!unit) throw new Error(`Unknown unit: ${id}`);
@@ -89,28 +100,111 @@ function unitOf(war: War, id: string): WarUnit {
 /** The part of a campaign needed to find routes. The browser map has this without the rest. */
 export type RoadNetwork = Pick<Campaign, "links">;
 
-export function neighbors(campaign: RoadNetwork, area: string): Array<{ area: string; hours: number; attackLimit: number }> {
-  return campaign.links.flatMap(({ between: [a, b], hours, attackLimit }) =>
-    a === area ? [{ area: b, hours, attackLimit }] : b === area ? [{ area: a, hours, attackLimit }] : []);
+type Neighbor = { area: string; hours: number; attackLimit: number };
+const networks = new WeakMap<Campaign["links"], Map<string, Neighbor[]>>();
+
+/** The areas a unit can march to from here. */
+export function neighbors({ links }: RoadNetwork, area: string): Neighbor[] {
+  let network = networks.get(links);
+  if (!network) {
+    network = new Map();
+    for (const { between: [a, b], hours, attackLimit } of links) {
+      for (const [from, to] of [[a, b], [b, a]] as const) {
+        const list = network.get(from) ?? [];
+        list.push({ area: to, hours, attackLimit });
+        network.set(from, list);
+      }
+    }
+    networks.set(links, network);
+  }
+  return network.get(area) ?? [];
 }
 
-/** The quickest route, not including the starting area. Null if there isn't one. */
-export function findRoute(campaign: RoadNetwork, from: string, to: string, canEnter: (area: string) => boolean): { steps: string[]; hours: number } | null {
-  const best = new Map([[from, { steps: [] as string[], hours: 0 }]]);
+/**
+ * The quickest route, not including the starting area. Null if there isn't one.
+ * `delay` multiplies the time of a step, for example to avoid moving close to the enemy.
+ */
+export function findRoute(
+  campaign: RoadNetwork, from: string, to: string, canEnter: (area: string) => boolean, delay?: (from: string, to: string) => number,
+): { steps: string[]; hours: number } | null {
+  const best = new Map<string, { previous: string | null; hours: number }>([[from, { previous: null, hours: 0 }]]);
   const open = new Set([from]);
   while (open.size > 0) {
-    const here = [...open].reduce((a, b) => (best.get(b)!.hours < best.get(a)!.hours ? b : a));
+    let here = "";
+    let hoursHere = Infinity;
+    for (const area of open) {
+      const { hours } = best.get(area)!;
+      if (hours < hoursHere) [here, hoursHere] = [area, hours];
+    }
     open.delete(here);
-    const route = best.get(here)!;
-    if (here === to) return route;
+    if (here === to) {
+      const steps: string[] = [];
+      for (let area = to; area !== from; area = best.get(area)!.previous!) steps.push(area);
+      return { steps: steps.reverse(), hours: hoursHere };
+    }
     for (const next of neighbors(campaign, here)) {
-      const hours = route.hours + next.hours;
+      const hours = hoursHere + next.hours * (delay?.(here, next.area) ?? 1);
       if (!canEnter(next.area) || hours >= (best.get(next.area)?.hours ?? Infinity)) continue;
-      best.set(next.area, { steps: [...route.steps, next.area], hours });
+      best.set(next.area, { previous: here, hours });
       open.add(next.area);
     }
   }
   return null;
+}
+
+/** What is wrong with a path a player drew, or null if a unit in any of these places can follow it. */
+export function pathProblem(campaign: RoadNetwork, starts: string[], path: string[], target: string): string | null {
+  if (path.length === 0) return "The path is empty.";
+  if (path.at(-1) !== target) return "The path must end at the order's area.";
+  if (starts.every((start) => new Set([start, ...path]).size !== path.length + 1)) return "The path can't pass the same place twice.";
+  const linked = (from: string, to: string) => neighbors(campaign, from).some((n) => n.area === to);
+  if (!starts.some((start) => linked(start, path[0]!))) return "The path must start next to the unit.";
+  if (path.some((area, i) => i > 0 && !linked(path[i - 1]!, area))) return "The path crosses ground nobody can pass.";
+  return null;
+}
+
+/**
+ * The areas supplies can reach from their sources through friendly ground.
+ * On a hexagon map, enemy troops also cover the ground next to them, unless a friendly unit (`own`) stands on it.
+ */
+export function supplyReach(
+  campaign: Ground, sources: string[], friendly: (area: string) => boolean, enemies: Iterable<string>, own: Set<string>,
+): Set<string> {
+  const covered = new Set(campaign.hexagons ? [...enemies].flatMap((area) => neighbors(campaign, area).map((n) => n.area)) : []);
+  const reached = new Set(sources.filter(friendly));
+  for (const area of reached) {
+    // Supplies reach the edge of covered ground, but can't pass through it.
+    if (covered.has(area) && !own.has(area)) continue;
+    for (const next of neighbors(campaign, area)) if (friendly(next.area)) reached.add(next.area);
+  }
+  return reached;
+}
+
+type Ground = Pick<Campaign, "links" | "hexagons"> & { areas: Array<Omit<AreaSetup, "controller">> };
+const sights = new WeakMap<Campaign["links"], Map<string, string[]>>();
+
+/** The areas troops can see from here, including their own. */
+export function sightFrom(campaign: Ground, area: string): string[] {
+  let sight = sights.get(campaign.links);
+  if (!sight) sights.set(campaign.links, sight = new Map());
+  let seen = sight.get(area);
+  if (!seen) {
+    const { hexagons } = campaign;
+    const here = campaign.areas.find((a) => a.id === area)?.hex;
+    seen = hexagons && here
+      ? campaign.areas.filter((a) => a.hex && hexDistance(a.hex, here) <= hexagons.sightSteps).map((a) => a.id)
+      : [area, ...neighbors(campaign, area).map((n) => n.area)];
+    sight.set(area, seen);
+  }
+  return seen;
+}
+
+/** On a hexagon map, troops slow down enemies who move around right next to them. */
+export function closeDelay(campaign: Ground, enemyAreas: Iterable<string>): ((from: string, to: string) => number) | undefined {
+  const { hexagons } = campaign;
+  if (!hexagons) return undefined;
+  const close = new Set([...enemyAreas].flatMap((area) => neighbors(campaign, area).map((n) => n.area)));
+  return (from, to) => (close.has(from) && close.has(to) ? hexagons.closeSlowdown : 1);
 }
 
 export function hourOfDay(campaign: Campaign, hour: number): number {
@@ -125,6 +219,8 @@ export function isDaylight(data: WarData, hour: number): boolean {
 const hourRandom = (seed: number, hour: number) =>
   createRandom((Math.imul(seed + 1, 2654435761) ^ Math.imul(hour + 1, 1597334677)) >>> 0);
 
+const startingControllers = (campaign: Campaign) => Object.fromEntries(campaign.areas.map((a) => [a.id, a.controller]));
+
 export function createWar(data: WarData, seed: number): War {
   const { campaign, rules } = data;
   const random = hourRandom(seed, -1);
@@ -134,7 +230,8 @@ export function createWar(data: WarData, seed: number): War {
   };
   return {
     version: 1, seed, hour: 0,
-    controllers: Object.fromEntries(campaign.areas.map((a) => [a.id, a.controller])),
+    controllers: startingControllers(campaign),
+    ...(campaign.hexagons ? { known: { american: startingControllers(campaign), german: startingControllers(campaign) } } : {}),
     takenAt: {},
     units: campaign.units.map((u) => {
       const area = u.area ?? u.reinforcement?.entry;
@@ -163,6 +260,28 @@ function log(war: War, visibleTo: Side[], text: string) {
 const activeIn = (war: War, area: string, side: Side) =>
   war.units.filter((u) => u.status === "active" && u.area === area && u.side === side);
 const battleAt = (war: War, area: string) => war.battles.some((b) => b.area === area);
+const enemyAreas = (war: War, side: Side) => new Set(war.units.filter((u) => u.status === "active" && u.side !== side).map((u) => u.area));
+const seenBy = (war: War, data: WarData, side: Side) =>
+  new Set(war.units.filter((u) => u.status === "active" && u.side === side).flatMap((u) => sightFrom(data.campaign, u.area)));
+/**
+ * Who a side believes holds each area. On a hexagon map, enemies who slip through unseen ground don't show up
+ * until someone sees it, because the trail would give their march away. Named places are news to everyone.
+ */
+function knownControllers(war: War, data: WarData, side: Side, seen: Set<string>): Record<string, Side> {
+  const old = war.known?.[side];
+  if (!old) return war.controllers;
+  return Object.fromEntries(data.campaign.areas.map((area) => {
+    const now = war.controllers[area.id]!;
+    return [area.id, now === side || newsworthy(area) || seen.has(area.id) ? now : old[area.id]!];
+  }));
+}
+function updateKnowledge(war: War, data: WarData) {
+  if (!data.campaign.hexagons) return;
+  const [american, german] = (["american", "german"] as const).map((side) => knownControllers(war, data, side, seenBy(war, data, side)));
+  war.known = { american: american!, german: german! };
+}
+/** Only named places make the news on a hexagon map, or every step would be a report. */
+const newsworthy = (area: AreaSetup) => area.landmark ?? true;
 
 function returnArtillery(war: War, unit: WarUnit) {
   war.support[unit.side].artillery += unit.artillery;
@@ -178,7 +297,7 @@ export function giveCommand(war: War, data: WarData, side: Side, command: Comman
 
   if (command.kind === "air_strike") {
     if (!knownArea(command.area)) return "Unknown area.";
-    if (war.controllers[command.area] === side) return "Your side holds that area.";
+    if (knownControllers(war, data, side, seenBy(war, data, side))[command.area] === side) return "Your side holds that area.";
     if (!isDaylight(data, war.hour)) return "Aircraft can only strike in daylight.";
     if (support.airStrikes < 1) return "No air strikes left today.";
     support.airStrikes -= 1;
@@ -199,6 +318,14 @@ export function giveCommand(war: War, data: WarData, side: Side, command: Comman
   if (!Number.isSafeInteger(startHour) || startHour < 0) return "The start hour must be a whole number.";
   if (!Number.isSafeInteger(missions) || missions < 0) return "Artillery missions must be a whole number, 0 or more.";
   if (missions > support.artillery + unit.artillery) return "Not enough artillery missions left today.";
+  // A marching unit may already have left, so its path can also start from the area it is about to reach.
+  const starts = unit.moving ? [unit.area, unit.moving.to] : [unit.area];
+  const { path } = command;
+  if (path) {
+    const problem = pathProblem(campaign, starts, path, order.area);
+    if (problem) return problem;
+  }
+  const start = path && starts.find((area) => neighbors(campaign, area).some((n) => n.area === path[0]));
 
   // A new order replaces the old one, along with any support that wasn't used.
   returnArtillery(war, unit);
@@ -208,6 +335,7 @@ export function giveCommand(war: War, data: WarData, side: Side, command: Comman
     order: { ...order }, startHour,
     expiresHour: war.hour + Math.ceil(order.deadlineMinutes / 60),
     effectiveHour: war.hour + rules.orderDelayHours,
+    ...(path && start ? { path: [start, ...path] } : {}),
   };
   return null;
 }
@@ -252,16 +380,25 @@ function retreat(war: War, data: WarData, unit: WarUnit) {
     return;
   }
   unit.area = exit.area;
-  unit.restUntil = war.hour + data.rules.restHoursAfterBattle + exit.hours;
+  let hours = exit.hours;
+  // On a hexagon map one step is only a field away, so keep going toward supplies.
+  for (let step = 1; step < (data.campaign.hexagons?.retreatSteps ?? 1); step += 1) {
+    const [next] = neighbors(data.campaign, unit.area).filter((n) => safe(n.area) && toSupply(n.area) < toSupply(unit.area))
+      .sort((a, b) => toSupply(a.area) + a.hours - toSupply(b.area) - b.hours);
+    if (!next) break;
+    unit.area = next.area;
+    hours += next.hours;
+  }
+  unit.restUntil = war.hour + data.rules.restHoursAfterBattle + Math.ceil(hours);
   for (const company of unit.companies) company.morale = Math.max(0, company.morale - data.rules.retreatMoraleLoss);
-  log(war, [unit.side], `${unit.name} falls back to ${areaOf(data, exit.area).name}.`);
+  log(war, [unit.side], `${unit.name} falls back to ${placeName(data, unit.area)}.`);
 }
 
 function takeControl(war: War, data: WarData, area: string, side: Side) {
   if (war.controllers[area] === side) return;
   war.controllers[area] = side;
   war.takenAt[area] = war.hour;
-  log(war, both, `${adjective(side)} troops take ${areaOf(data, area).name}.`);
+  if (newsworthy(areaOf(data, area))) log(war, both, `${adjective(side)} troops take ${areaOf(data, area).name}.`);
 }
 
 function merge(data: WarData, units: WarUnit[], order: Order): BattalionSetup {
@@ -365,7 +502,7 @@ function finishBattle(war: War, data: WarData, battle: WarBattle) {
     if (war.controllers[unit.area] !== unit.side) retreat(war, data, unit);
     const failed = unit.order;
     unit.order = null;
-    if (failed?.order.onFailure === "call_reserve") callReserve(war, unit, failed);
+    if (failed?.order.onFailure === "call_reserve") callReserve(war, data, unit, failed);
   }
 }
 
@@ -377,9 +514,11 @@ function destroy(war: War, unit: WarUnit) {
   log(war, [enemyOf(unit.side)], "An enemy battalion is destroyed.");
 }
 
-/** Passes a failed attack to a fresh battalion in the same area, if there is one. */
-function callReserve(war: War, failed: WarUnit, order: UnitOrder) {
-  const reserve = activeIn(war, failed.area, failed.side).find((u) =>
+/** Passes a failed attack to a fresh battalion close by, if there is one. */
+function callReserve(war: War, data: WarData, failed: WarUnit, order: UnitOrder) {
+  // Hexagons are small, so on that map a battalion next door is close enough.
+  const near = data.campaign.hexagons ? [failed.area, ...neighbors(data.campaign, failed.area).map((n) => n.area)] : [failed.area];
+  const reserve = near.flatMap((area) => activeIn(war, area, failed.side)).find((u) =>
     u !== failed && !u.battleId && !u.moving && !u.pending && (u.order?.order.goal !== "seize" || u.order.order.area === u.area) && u.restUntil <= war.hour);
   if (!reserve || order.expiresHour <= war.hour) return;
   reserve.order = { ...order, order: { ...order.order, onFailure: "withdraw" } };
@@ -395,10 +534,14 @@ function shuffled<T>(items: T[], random: () => number): T[] {
   return result;
 }
 
-function updateSupply(war: War, data: WarData, unit: WarUnit) {
+function suppliedAreas(war: War, data: WarData, side: Side): Set<string> {
+  const own = new Set(war.units.filter((u) => u.status === "active" && u.side === side).map((u) => u.area));
+  return supplyReach(data.campaign, data.campaign.sides[side].supplySources, (area) => war.controllers[area] === side, enemyAreas(war, side), own);
+}
+
+function updateSupply(data: WarData, unit: WarUnit, supplied: Set<string>) {
   const { supply, moraleRecoveryPerHour, moraleRecoveryCutOffPerHour, restedMorale } = data.rules;
-  unit.inSupply = data.campaign.sides[unit.side].supplySources.some((source) => war.controllers[source] === unit.side
-    && findRoute(data.campaign, unit.area, source, (a) => war.controllers[a] === unit.side) !== null);
+  unit.inSupply = supplied.has(unit.area);
   if (unit.battleId) return;
   if (unit.inSupply) unit.ammoReserve = Math.min(unit.maxAmmoReserve, unit.ammoReserve + supply.reservePerHour);
   for (const company of unit.companies) {
@@ -411,24 +554,45 @@ function updateSupply(war: War, data: WarData, unit: WarUnit) {
   }
 }
 
-/** Moves the unit one step along its route, or returns the area it is ready to assault. */
-function followOrder(war: War, data: WarData, unit: WarUnit): string | null {
-  if (!unit.order || unit.battleId || unit.moving || unit.area === unit.order.order.area) return null;
-  const { order, startHour } = unit.order;
+/** The next area on the way to the order's target. */
+function nextStep(war: War, data: WarData, unit: WarUnit, { order, path }: UnitOrder): string | undefined {
+  const { campaign } = data;
   const friendly = (area: string) => war.controllers[area] === unit.side;
+  if (path) {
+    const at = path.indexOf(unit.area);
+    if (at >= 0) return path[at + 1];
+    // A unit that isn't on its path, for example after a retreat, joins it at the nearest point.
+    const joins = path.flatMap((area) => findRoute(campaign, unit.area, area, (a) => a === area || friendly(a)) ?? []);
+    if (joins.length === 0) return undefined;
+    return joins.reduce((a, b) => (b.hours < a.hours ? b : a)).steps[0];
+  }
+  // Units steer around the enemies their side has seen, not the ones it hasn't.
+  const seen = campaign.hexagons ? seenBy(war, data, unit.side) : new Set<string>();
+  const known = [...enemyAreas(war, unit.side)].filter((area) => seen.has(area));
   // Only an attack may enter enemy ground. Every other order keeps to friendly areas.
-  const route = findRoute(data.campaign, unit.area, order.area, (a) => order.goal === "seize" || friendly(a));
-  const next = route?.steps[0];
+  return findRoute(campaign, unit.area, order.area, (a) => order.goal === "seize" || friendly(a), closeDelay(campaign, known))?.steps[0];
+}
+
+/** Moves the unit one step along its route from this moment on, or returns the area it is ready to assault. */
+function followOrder(war: War, data: WarData, unit: WarUnit, now: number): string | null {
+  if (!unit.order || unit.battleId || unit.moving || unit.area === unit.order.order.area) return null;
+  const next = nextStep(war, data, unit, unit.order);
   if (!next) return null;
-  const assault = !friendly(next) || activeIn(war, next, enemyOf(unit.side)).length > 0;
+  const friendly = war.controllers[next] === unit.side;
+  // A drawn path can lead out of friendly ground, but only an attack may follow it there.
+  if (!friendly && unit.order.order.goal !== "seize") return null;
+  const assault = !friendly || activeIn(war, next, enemyOf(unit.side)).length > 0;
+  let leaves = now;
   if (!assault) {
     if (battleAt(war, next)) return null;
-  } else if (war.hour < startHour || war.hour < unit.restUntil || averageMorale(unit) < data.rules.minAttackMorale) {
-    return null;
+  } else {
+    leaves = Math.max(now, unit.order.startHour, unit.restUntil);
+    if (leaves > war.hour || averageMorale(unit) < data.rules.minAttackMorale) return null;
   }
   if (activeIn(war, next, enemyOf(unit.side)).length > 0) return next;
-  const hours = neighbors(data.campaign, unit.area).find((n) => n.area === next)!.hours;
-  unit.moving = { to: next, arrivesHour: war.hour + hours };
+  const { hours } = neighbors(data.campaign, unit.area).find((n) => n.area === next)!;
+  const delay = closeDelay(data.campaign, enemyAreas(war, unit.side))?.(unit.area, next) ?? 1;
+  unit.moving = { to: next, arrivesHour: leaves + hours * delay };
   return null;
 }
 
@@ -473,6 +637,7 @@ export function advanceHour(war: War, data: WarData) {
   }
 
   const order = shuffled(war.units.filter((u) => u.status === "active"), random);
+  const supplied = { american: suppliedAreas(war, data, "american"), german: suppliedAreas(war, data, "german") };
   for (const unit of order) {
     if (unit.pending && !unit.battleId && unit.pending.effectiveHour <= war.hour) {
       const { effectiveHour: _, ...next } = unit.pending;
@@ -484,26 +649,34 @@ export function advanceHour(war: War, data: WarData) {
       unit.order = null;
       if (!unit.pending) returnArtillery(war, unit);
     }
-    updateSupply(war, data, unit);
-  }
-  for (const unit of order) {
-    if (!unit.moving || unit.battleId || unit.moving.arrivesHour > war.hour) continue;
-    const { to } = unit.moving;
-    if (battleAt(war, to)) continue;
-    unit.moving = null;
-    // If the enemy got there first, stop at the edge. The order decides whether to attack.
-    if (activeIn(war, to, enemyOf(unit.side)).length > 0) continue;
-    unit.area = to;
-    takeControl(war, data, to, unit.side);
+    updateSupply(data, unit, supplied[unit.side]);
   }
   const assaults = new Map<string, { side: Side; area: string; units: WarUnit[] }>();
-  for (const unit of order) {
-    const area = followOrder(war, data, unit);
-    if (!area) continue;
-    const key = `${unit.side} ${area}`;
-    const group = assaults.get(key) ?? { side: unit.side, area, units: [] };
-    group.units.push(unit);
-    assaults.set(key, group);
+  /** Short steps can end partway through the hour, and the next one starts from that moment. */
+  const readyAt = new Map(order.map((unit) => [unit, war.hour]));
+  const isDue = (unit: WarUnit) => unit.moving !== null && !unit.battleId && unit.moving.arrivesHour <= war.hour;
+  let waiting = order;
+  while (waiting.length > 0) {
+    for (const unit of waiting) {
+      if (!isDue(unit)) continue;
+      const { to, arrivesHour } = unit.moving!;
+      if (battleAt(war, to)) continue;
+      unit.moving = null;
+      // If the enemy got there first, stop at the edge. The order decides whether to attack.
+      if (activeIn(war, to, enemyOf(unit.side)).length > 0) continue;
+      unit.area = to;
+      readyAt.set(unit, arrivesHour);
+      takeControl(war, data, to, unit.side);
+    }
+    for (const unit of waiting) {
+      const area = followOrder(war, data, unit, readyAt.get(unit)!);
+      if (!area) continue;
+      const key = `${unit.side} ${area}`;
+      const group = assaults.get(key) ?? { side: unit.side, area, units: [] };
+      group.units.push(unit);
+      assaults.set(key, group);
+    }
+    waiting = waiting.filter((unit) => isDue(unit) && !battleAt(war, unit.moving!.to));
   }
   for (const { side, area, units } of assaults.values()) assault(war, data, side, area, units, random);
 
@@ -513,6 +686,7 @@ export function advanceHour(war: War, data: WarData) {
     war.winner = war.controllers[campaign.objective]!;
     log(war, both, `The war ends with ${areaOf(data, campaign.objective).name} in ${adjective(war.winner)} hands.`);
   }
+  updateKnowledge(war, data);
 }
 
 export type EnemyReport = { area: string; approximateMen: number };
@@ -522,8 +696,9 @@ export type Briefing = {
   startsAt: string;
   durationHours: number;
   objective: string;
-  areas: Array<{ id: string; name: string; position: Point; defenderCover: number; frontage: number }>;
+  areas: Array<Omit<AreaSetup, "controller">>;
   links: Campaign["links"];
+  hexagons?: Campaign["hexagons"];
   sketch: { rivers: Point[][]; marshes: Point[][] };
   /** Where this side's supplies come from. */
   supplySources: string[];
@@ -538,7 +713,7 @@ export type SideView = {
   hour: number;
   controllers: Record<string, Side>;
   units: WarUnit[];
-  /** Enemy troops next to this side's own units. Strengths are rounded. */
+  /** Enemy troops this side's own units can see. Strengths are rounded. */
   reports: EnemyReport[];
   battles: Array<{ id: string; area: string; attacker: Side; ownUnits: string[] }>;
   /** When this side can attack again, for each area where its last attack failed. */
@@ -548,11 +723,25 @@ export type SideView = {
   winner: Side | null;
 };
 
-function briefingFor({ campaign, rules }: WarData, side: Side): Briefing {
+function freeze<T>(value: T): T {
+  if (typeof value === "object" && value !== null && !Object.isFrozen(value)) Object.values(Object.freeze(value)).forEach(freeze);
+  return value;
+}
+
+/** Briefings never change during a war, so each is copied once, frozen and then shared by every view. */
+const briefings = new WeakMap<Campaign, Partial<Record<Side, { rules: WarRules; briefing: Briefing }>>>();
+function briefingFor(data: WarData, side: Side): Briefing {
+  const saved = briefings.get(data.campaign) ?? {};
+  briefings.set(data.campaign, saved);
+  if (saved[side]?.rules !== data.rules) saved[side] = { rules: data.rules, briefing: freeze(structuredClone(createBriefing(data, side))) };
+  return saved[side]!.briefing;
+}
+
+function createBriefing({ campaign, rules }: WarData, side: Side): Briefing {
   return {
     name: campaign.name, startsAt: campaign.startsAt, durationHours: campaign.durationHours, objective: campaign.objective,
-    areas: campaign.areas.map(({ id, name, position, defenderCover, frontage }) => ({ id, name, position, defenderCover, frontage })),
-    links: campaign.links, sketch: { rivers: campaign.sketch.rivers, marshes: campaign.sketch.marshes },
+    areas: campaign.areas.map(({ controller: _, ...area }) => area),
+    links: campaign.links, ...(campaign.hexagons ? { hexagons: campaign.hexagons } : {}), sketch: { rivers: campaign.sketch.rivers, marshes: campaign.sketch.marshes },
     supplySources: campaign.sides[side].supplySources,
     daylight: rules.daylight, refillHour: rules.refillHour, orderDelayHours: rules.orderDelayHours, minAttackMorale: rules.minAttackMorale,
   };
@@ -561,17 +750,16 @@ function briefingFor({ campaign, rules }: WarData, side: Side): Briefing {
 /** Everything one side is allowed to know. Players and AI commanders get this, never the war itself. */
 export function viewFor(war: War, data: WarData, side: Side): SideView {
   const own = war.units.filter((u) => u.side === side);
-  const seen = new Set(own.filter((u) => u.status === "active")
-    .flatMap((u) => [u.area, ...neighbors(data.campaign, u.area).map((n) => n.area)]));
-  const reports: EnemyReport[] = [];
-  for (const { id } of data.campaign.areas) {
-    const enemies = seen.has(id) ? activeIn(war, id, enemyOf(side)) : [];
-    if (enemies.length === 0) continue;
-    const { reportRounding: step } = data.rules;
-    reports.push({ area: id, approximateMen: Math.max(step, Math.round(sum(enemies.map(fitMen)) / step) * step) });
-  }
-  return structuredClone({
-    side, briefing: briefingFor(data, side), hour: war.hour, controllers: war.controllers, units: own, reports,
+  const seen = seenBy(war, data, side);
+  const enemies = enemyAreas(war, side);
+  const { reportRounding: step } = data.rules;
+  const reports: EnemyReport[] = data.campaign.areas.filter(({ id }) => enemies.has(id) && seen.has(id)).map(({ id }) => {
+    const men = sum(activeIn(war, id, enemyOf(side)).map(fitMen));
+    return { area: id, approximateMen: Math.max(step, Math.round(men / step) * step) };
+  });
+  const briefing = briefingFor(data, side);
+  return { briefing, ...structuredClone({
+    side, hour: war.hour, controllers: knownControllers(war, data, side, seen), units: own, reports,
     battles: war.battles.map((b) => ({
       id: b.id, area: b.area, attacker: b.attacker, ownUnits: b.attacker === side ? b.attackers : b.defenders,
     })),
@@ -580,5 +768,5 @@ export function viewFor(war: War, data: WarData, side: Side): SideView {
     support: war.support[side],
     log: war.log.filter((e) => e.visibleTo.includes(side)).map(({ hour, text }) => ({ hour, text })),
     winner: war.winner,
-  });
+  }) };
 }

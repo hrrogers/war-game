@@ -107,6 +107,7 @@ export type PlayerOrder = {
   };
   startHour?: number;
   artilleryMissions?: number;
+  path?: Array<string>;
 };
 
 export type WarEvent = {

@@ -65,6 +65,13 @@
     "artilleryMissions": {
       "type": "integer",
       "minimum": 0
+    },
+    "path": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1
+      }
     }
   }
 }

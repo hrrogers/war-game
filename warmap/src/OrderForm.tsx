@@ -1,11 +1,16 @@
 import { useState } from "react";
 import type { SideView, WarUnit } from "../../server/src/war.ts";
-import { areaName, dateTime, inSentence, shortName } from "./format.ts";
-import { attackRoom, planRoute, togetherHour, type Draft, type Goal, type Timing } from "./planning.ts";
+import { areaName, dateTime, placeIn, shortName } from "./format.ts";
+import { attackRoom, pathChecks, planRoute, togetherHour, type Draft, type Goal, type Timing } from "./planning.ts";
 
-type Props = { view: SideView; units: WarUnit[]; area: string; busy: boolean; send: (draft: Draft) => void };
+type Props = { view: SideView; units: WarUnit[]; area: string; drawn: string[] | null; clearPath: () => void; busy: boolean; send: (draft: Draft) => void };
 
-export function OrderForm({ view, units, area, busy, send }: Props) {
+const hoursText = (hours: number) => {
+  const rounded = Math.max(0.5, Math.round(hours * 2) / 2);
+  return `${rounded} ${rounded === 1 ? "hour" : "hours"}`;
+};
+
+export function OrderForm({ view, units, area, drawn, clearPath, busy, send }: Props) {
   const ours = view.controllers[area] === view.side;
   const [draft, setDraft] = useState<Draft>({
     goal: ours ? "hold" : "seize", timing: "together", maxCasualtyShare: 0.35, onFailure: "withdraw", lastsHours: 24,
@@ -15,13 +20,21 @@ export function OrderForm({ view, units, area, busy, send }: Props) {
   const attacking = draft.goal === "seize";
   const assigned = Object.values(draft.artillery).reduce((a, b) => a + b, 0);
   const spare = view.support.artillery + units.reduce((total, u) => total + u.artillery, 0) - assigned;
-  const plans = units.map((unit) => ({ unit, plan: planRoute(view, unit, area, draft.goal) }));
+  const plans = units.map((unit) => ({ unit, plan: planRoute(view, unit, area, draft.goal, drawn) }));
   const stuck = plans.filter((p) => !p.plan);
-  const room = attacking ? attackRoom(view, units, area) : [];
-  const name = inSentence(areaName(view, area));
+  const room = attacking ? attackRoom(view, units, area, drawn) : [];
+  const name = placeIn(view, area);
+  const checks = pathChecks(view, units, area, draft.goal, drawn);
   return (
     <form onSubmit={(e) => { e.preventDefault(); send(draft); }}>
       <h2>Orders for {units.length} {units.length === 1 ? "battalion" : "battalions"}</h2>
+      <div className="path">
+        <p><b>{drawn ? "Your path" : "Quickest way"}</b>{checks && `: ${checks.kilometers} km, about ${hoursText(checks.hours)} on the march`}</p>
+        {checks?.nearby.map((r) => <p className="advice" key={r.area}>{r.onPath ? `Runs into about ${r.approximateMen} Germans at ${placeIn(view, r.area)}.` : `Passes close to about ${r.approximateMen} Germans at ${placeIn(view, r.area)}, which slows the march.`}</p>)}
+        {checks && <p className={checks.supplied ? "note" : "advice"}>{checks.supplied ? "Supplies can follow, as far as we know." : "Supplies can't follow. Troops there would be cut off."}</p>}
+        {drawn ? <button type="button" className="quiet" onClick={clearPath}>Use the quickest way instead</button>
+          : <p className="note">To choose the way yourself, drag from the battalion across the map.</p>}
+      </div>
       <label>Goal
         <select value={draft.goal} onChange={(e) => change({ goal: e.target.value as Goal })}>
           {ours ? <option value="hold">Move to {name} and hold</option> : <option value="seize">Attack {name}</option>}
@@ -34,9 +47,9 @@ export function OrderForm({ view, units, area, busy, send }: Props) {
             const { value } = e.target;
             change({ timing: (value === "now" || value === "together" ? value : Number(value)) as Timing });
           }}>
-            <option value="together">Together, {dateTime(view, togetherHour(view, units, area))}</option>
-            <option value="now">As soon as each is ready</option>
-            {Array.from({ length: 8 }, (_, i) => view.hour + 3 * (i + 1)).map((hour) => <option key={hour} value={hour}>From {dateTime(view, hour)}</option>)}
+            <option value="together">All strike at {dateTime(view, togetherHour(view, units, area, drawn))}</option>
+            <option value="now">Each goes when it is ready</option>
+            {Array.from({ length: 8 }, (_, i) => view.hour + 3 * (i + 1)).map((hour) => <option key={hour} value={hour}>Set off {dateTime(view, hour)}</option>)}
           </select>
         </label>
       )}
@@ -68,7 +81,7 @@ export function OrderForm({ view, units, area, busy, send }: Props) {
           return (
             <div className="guns" key={unit.id}>
               <b>{label}</b>
-              <span>{!plan ? "No open route" : plan.assault ? `Ready ${dateTime(view, plan.readyHour)}` : plan.steps.length === 0 ? "Already there" : `Arrives ${dateTime(view, plan.readyHour)}`}</span>
+              <span>{!plan ? "No open route" : plan.assault ? `Attacks ${dateTime(view, plan.arrivesHour)}` : plan.steps.length === 0 ? "Already there" : `Arrives ${dateTime(view, plan.arrivesHour)}`}</span>
               <button type="button" disabled={missions === 0} onClick={() => set(missions - 1)} aria-label={`One less mission for ${label}`}>−</button>
               <output>{missions}</output>
               <button type="button" disabled={spare === 0} onClick={() => set(missions + 1)} aria-label={`One more mission for ${label}`}>+</button>
@@ -79,7 +92,7 @@ export function OrderForm({ view, units, area, busy, send }: Props) {
       {room.map(({ area: first, sent, fit }) => (
         <p className="advice" key={first}>
           {first !== area && `${areaName(view, first)} is in the way, so they attack it first. `}
-          {fit < sent && `Only ${fit} of these ${sent} can attack ${inSentence(areaName(view, first))} at once. Battalions with artillery go first, and the rest wait their turn.`}
+          {fit < sent && `Only ${fit} of these ${sent} can attack ${placeIn(view, first)} at once. Battalions with artillery go first, and the rest wait their turn.`}
         </p>
       ))}
       {stuck.length > 0 && <p className="advice">{stuck.map((p) => shortName(p.unit)).join(", ")} can't get there through areas we hold.</p>}
