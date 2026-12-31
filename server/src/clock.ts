@@ -30,7 +30,7 @@ export class WarClock {
 
   /** Returns how many hours the war should now advance. */
   advance(realMilliseconds: number, presence: Presence): number {
-    if (!(realMilliseconds >= 0)) throw new Error("Real time can't run backwards.");
+    if (!Number.isFinite(realMilliseconds) || realMilliseconds < 0) throw new Error("Real time must be a number of milliseconds, 0 or more.");
     this.minutes += (realMilliseconds / 60_000) * warMinutesPerMinute(this.settings, presence);
     const hours = Math.floor(this.minutes / 60);
     this.minutes -= hours * 60;

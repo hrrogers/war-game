@@ -5,9 +5,6 @@ import {
   type Command, type SideView, type War, type WarData, type WarUnit,
 } from "./war.ts";
 
-/** Orders last this long. The commander renews or replaces them well before then. */
-const orderMinutes = 24 * 60;
-
 export function decide(view: SideView, data: WarData, plan: Plan): Command[] {
   const { campaign, rules } = data;
   const { ai } = rules;
@@ -16,10 +13,15 @@ export function decide(view: SideView, data: WarData, plan: Plan): Command[] {
   let artillery = view.support.artillery;
   const ours = (area: string) => view.controllers[area] === view.side;
   const order = (goal: Order["goal"], area: string): Order => ({
-    goal, area, deadlineMinutes: orderMinutes, onFailure: "withdraw",
+    goal, area, deadlineMinutes: ai.orderHours * 60, onFailure: "withdraw",
     maxCasualtyShare: goal === "seize" ? ai.maxCasualtyShareAttack : ai.maxCasualtyShareDefend,
   });
-  const currentOrder = (unit: WarUnit) => (unit.pending ?? unit.order)?.order;
+  /** The unit's order, unless it needs renewing now to avoid a gap. New orders restart a march, so let marches finish. */
+  const currentOrder = (unit: WarUnit) => {
+    const now = unit.pending ?? unit.order;
+    const renew = now && !unit.moving && now.expiresHour <= view.hour + ai.thinkEveryHours + rules.orderDelayHours;
+    return renew ? undefined : now?.order;
+  };
   const hold = (unit: WarUnit, area: string) => {
     const now = currentOrder(unit);
     if (now?.goal === "hold" && now.area === area) return;
@@ -45,7 +47,8 @@ export function decide(view: SideView, data: WarData, plan: Plan): Command[] {
     const enemy = reported ?? (visible ? 0 : ai.assumedEnemyMen);
     const area = campaign.areas.find((a) => a.id === target)!;
     const approaches = neighbors(campaign, target).filter((n) => ours(n.area)).reduce((total, n) => total + n.attackLimit, 0);
-    const frontage = Math.min(area.frontage, approaches);
+    // With no friendly ground next to the target, the way there is unknown, so only the target's own limit counts.
+    const frontage = approaches > 0 ? Math.min(area.frontage, approaches) : area.frontage;
     const ready = units.filter((u) => averageMorale(u) >= rules.minAttackMorale && fitMen(u) > 0 && u.restUntil <= view.hour + ai.thinkEveryHours)
       .sort((a, b) => strength(b) - strength(a));
     // Battalions that don't fit in the first wave still count, because they can attack next.

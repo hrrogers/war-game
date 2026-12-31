@@ -24,3 +24,10 @@ test("the war pauses when nobody is online, or a versus side is missing", () => 
   assert.equal(warMinutesPerMinute(settings, { ...online, versus: true, aiStandIn: true }), 120);
   assert.equal(warMinutesPerMinute(settings, { ...online, versus: true, german: 1 }), 120);
 });
+
+test("impossible times are refused and leave the clock alone", () => {
+  const empty = { american: 0, german: 0, playerInBattle: false, versus: false, aiStandIn: false };
+  const clock = new WarClock({ mapHoursPerMinute: 2, battleMinutesPerMinute: 10, pauseWhenEmpty: true }, 30);
+  for (const time of [Infinity, NaN, -1]) assert.throws(() => clock.advance(time, empty));
+  assert.equal(clock.minutes, 30);
+});

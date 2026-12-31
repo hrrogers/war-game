@@ -131,6 +131,8 @@ export type WarRules = {
   reportRounding: number;
   ai: {
     thinkEveryHours: number;
+    /** How long the AI's orders last. It renews them before they run out. */
+    orderHours: number;
     attackRatio: number;
     assumedEnemyMen: number;
     maxCasualtyShareAttack: number;
