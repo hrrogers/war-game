@@ -6,9 +6,11 @@ import { advanceHour, createWar, enemyOf, sides, viewFor, type War } from "../sr
 
 const data = loadWarData();
 const plans = loadPlans();
-// Set WARS=1000 for the full milestone 2 gate.
+// Set WARS=1000 for the full gate for milestone 2 and for the hexagon map.
 const wars = Number(process.env["WARS"] ?? 48);
 const choices = Object.keys(plans.american).flatMap((american) => Object.keys(plans.german).map((german) => ({ american, german })));
+
+const terrainOf = new Map(data.campaign.areas.map((a) => [a.id, data.campaign.hexagons?.terrain[a.terrain!]]));
 
 function step(war: War) {
   for (const side of sides) command(war, data, side, plans[side][defaultPlans[side]]!);
@@ -39,6 +41,7 @@ test(`${wars} AI wars finish with every rule intact`, () => {
       for (const side of sides) command(war, data, side, plans[side][choice[side]]!);
       advanceHour(war, data);
       checkRules(war, `seed ${seed}, hour ${war.hour}`);
+      for (const u of war.units) assert.notEqual(terrainOf.get(u.area)?.hours, null, `seed ${seed}: ${u.id} is standing in the marsh`);
     }
     assert.equal(war.hour, data.campaign.durationHours);
     assert.equal(war.battles.length, 0);

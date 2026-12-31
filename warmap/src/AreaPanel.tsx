@@ -1,5 +1,5 @@
-import { neighbors, type SideView } from "../../server/src/war.ts";
-import { areaName, clock, hourText, inSentence, isDaylight } from "./format.ts";
+import type { SideView } from "../../server/src/war.ts";
+import { clock, hourText, placeIn, isDaylight } from "./format.ts";
 import { looksEmpty } from "./planning.ts";
 
 type Props = { view: SideView; area: string; busy: boolean; strike: (area: string) => void; close: () => void };
@@ -9,7 +9,7 @@ export function AreaPanel({ view, area, busy, strike, close }: Props) {
   const ground = briefing.areas.find((a) => a.id === area)!;
   const ours = view.controllers[area] === view.side;
   const report = view.reports.find((r) => r.area === area);
-  const roads = neighbors(briefing, area);
+  const kind = briefing.hexagons?.terrain[ground.terrain ?? ""];
   const battle = view.battles.find((b) => b.area === area);
   const retry = view.nextAttack[area] ?? 0;
   const blocked = !isDaylight(view) ? `Aircraft fly from ${hourText(briefing.daylight.fromHour)} to ${hourText(briefing.daylight.toHour)}.`
@@ -23,15 +23,11 @@ export function AreaPanel({ view, area, busy, strike, close }: Props) {
         {battle && ` ${battle.attacker === view.side ? "Our attack" : "A German attack"} is under way.`}
         {!ours && retry > view.hour && ` Our last attack failed. We can try again from ${clock(view, retry)}.`}
       </p>
-      <p className="note">Its cover stops {Math.round(ground.defenderCover * 100)}% of fire once defenders dig in. Room for {ground.frontage} attacking {ground.frontage === 1 ? "battalion" : "battalions"} at once.</p>
-      <table>
-        <thead><tr><th>Road from</th><th>March</th><th>Can attack</th></tr></thead>
-        <tbody>{roads.map((r) => <tr key={r.area}><td>{areaName(view, r.area)}</td><td>{r.hours} h</td><td>{r.attackLimit}</td></tr>)}</tbody>
-      </table>
-      {!ours && !view.winner && (
+      {kind?.hours === null ? <p className="note">Nobody can cross this ground on foot.</p> : <p className="note">{kind && `${kind.name}, ${kind.hours} h to cross on foot. `}Its cover stops {Math.round(ground.defenderCover * 100)}% of fire once defenders dig in. Room for {ground.frontage} attacking {ground.frontage === 1 ? "battalion" : "battalions"} at once.</p>}
+      {!ours && !view.winner && kind?.hours !== null && (
         <div className="strike">
           <button disabled={busy || blocked !== null} onClick={() => strike(area)}>Send an air strike now</button>
-          <p className="note">{blocked ?? (battle ? `Troops already fighting at ${inSentence(ground.name)} won't be hit.` : `${view.support.airStrikes} left today. A strike hits troops here and delays reinforcements due to arrive here.`)}</p>
+          <p className="note">{blocked ?? (battle ? `Troops already fighting at ${placeIn(view, area)} won't be hit.` : `${view.support.airStrikes} left today. A strike hits troops here and delays reinforcements due to arrive here.`)}</p>
         </div>
       )}
     </section>

@@ -4,7 +4,8 @@ import type { Order } from "../src/data.ts";
 import { loadWarData } from "../src/simulate.ts";
 import { advanceHour, coverAt, createWar, fitMen, giveCommand, orderRoute, viewFor, type Command, type War } from "../src/war.ts";
 
-const data = loadWarData();
+// The first map has only nine areas, so each rule is easy to set up. hexmap.test.ts covers the hexagon map.
+const data = loadWarData("areas");
 const order = (goal: Order["goal"], area: string, more: Partial<Order> = {}): Order =>
   ({ goal, area, deadlineMinutes: 2880, maxCasualtyShare: 0.35, onFailure: "withdraw", ...more });
 const give = (war: War, unitId: string, o: Order, more: Partial<Extract<Command, { kind: "order" }>> = {}) =>
@@ -67,6 +68,8 @@ test("bad commands are refused and change nothing", () => {
     give(war, "us-501-1", order("hold", "brevands", { deadlineMinutes: 90.5 })),
     give(war, "us-501-1", order("hold", "brevands", { maxCasualtyShare: 2 })),
     give(war, "us-501-1", order("hold", "brevands", { maxCasualtyShare: NaN })),
+    give(war, "us-501-1", hold, { startHour: 5, strikeHour: 4 }),
+    give(war, "us-501-1", hold, { strikeHour: 4.5 }),
     give(war, "us-501-1", hold, { artilleryMissions: 11 }),
     give(war, "us-501-1", hold, { artilleryMissions: -1 }),
     giveCommand(war, data, "american", { kind: "air_strike", area: "carentan" }), // It is night.
@@ -436,4 +439,28 @@ test("a side's view shows exactly how much artillery a new order can have", () =
   run(fighting, 1);
   give(fighting, "us-502-1", order("hold", "causeway"), { artilleryMissions: 3 });
   assert.equal(check(fighting), 6);
+});
+
+test("a unit keeps its route once it has set off, even if a safer one opens", () => {
+  const war = createWar(data, 1);
+  // Nobody holds a crossing yet, so the quickest way is over the causeway.
+  give(war, "us-502-1", order("seize", "carentan"));
+  run(war, 1);
+  assert.equal(unit(war, "us-502-1").moving?.to, "causeway");
+  war.controllers["river-crossing"] = "american";
+  assert.equal(orderRoute(data.campaign, "causeway", order("seize", "carentan"), (a) => war.controllers[a] === "american" || a === "causeway")!.steps[0], "saint-come-du-mont");
+  while (war.battles.length === 0) {
+    run(war, 1);
+    assert.ok(!(unit(war, "us-502-1").area === "causeway" && unit(war, "us-502-1").moving?.to === "saint-come-du-mont"), "it turned back");
+  }
+  assert.equal(war.battles[0]!.area, "ingouf-farm");
+});
+
+test("a unit that hasn't set off yet takes the best route at that time", () => {
+  const war = createWar(data, 1);
+  give(war, "us-502-1", order("seize", "carentan"), { startHour: 10 });
+  run(war, 5);
+  war.controllers["river-crossing"] = "american";
+  run(war, 1);
+  assert.equal(unit(war, "us-502-1").moving?.to, "brevands");
 });

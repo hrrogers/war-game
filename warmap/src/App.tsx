@@ -2,10 +2,10 @@ import { useEffect, useMemo, useState } from "react";
 import type { SideView } from "../../server/src/war.ts";
 import { advance, loadView, newWar, sendCommand } from "./api.ts";
 import { AreaPanel } from "./AreaPanel.tsx";
-import { areaName, dateTime, inSentence, isDaylight, losses } from "./format.ts";
+import { areaName, dateTime, placeIn, isDaylight, losses } from "./format.ts";
 import { MapView } from "./MapView.tsx";
 import { OrderForm } from "./OrderForm.tsx";
-import { buildOrders, type Draft, type Goal } from "./planning.ts";
+import { buildOrders, type Draft, type DrawnPath, type Goal } from "./planning.ts";
 import { UnitList } from "./UnitList.tsx";
 
 /** Skipping ahead stops here even if nothing is reported. */
@@ -16,6 +16,8 @@ export function App() {
   const [chosen, setChosen] = useState<string[]>([]);
   const [area, setArea] = useState<string | null>(null);
   const [goal, setGoal] = useState<Goal>("seize");
+  /** The way the player drew to `area`. Without one, battalions take the suggested way. */
+  const [drawn, setDrawn] = useState<DrawnPath | null>(null);
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState<{ text: string; bad: boolean } | null>(null);
   const [confirming, setConfirming] = useState(false);
@@ -42,7 +44,15 @@ export function App() {
   const selected = useMemo(() => units.map((u) => u.id), [units]);
   if (!view) return <main className="loading">{notice?.text ?? "Opening the map…"}</main>;
 
+  const chooseArea = (id: string | null) => {
+    setDrawn(null);
+    setArea(id);
+  };
   const toggle = (id: string) => setChosen(selected.includes(id) ? selected.filter((u) => u !== id) : [...selected, id]);
+  const draw = (path: DrawnPath) => {
+    setDrawn(path.length > 1 ? path : null);
+    setArea(path.length > 1 ? path.at(-1)! : null);
+  };
   const pass = (hours: number, stopAtReport: boolean) => {
     const before = view.log.length;
     void act([() => advance({ hours, stopAtReport })], (next) => {
@@ -51,9 +61,10 @@ export function App() {
     });
   };
   const giveOrders = (target: string, draft: Draft) => act(
-    buildOrders(view, units, target, draft).map((order) => () => sendCommand(order)),
+    buildOrders(view, units, target, draft, drawn).map((order) => () => sendCommand(order)),
     (next) => {
       setChosen([]);
+      setDrawn(null);
       const fighting = units.filter((u) => u.battleId).length;
       const sent = `Orders sent to ${units.length} ${units.length === 1 ? "battalion" : "battalions"}.`;
       const arrive = `They arrive at ${dateTime(next, next.hour + next.briefing.orderDelayHours)}`;
@@ -61,16 +72,16 @@ export function App() {
       return `${sent} ${arrive}${fighting > 0 ? ", or when the battle ends for troops in one" : ""}.`;
     });
   const strike = (target: string) => act([() => sendCommand({ kind: "air_strike", area: target })],
-    () => `Aircraft have struck ${inSentence(areaName(view, target))}.`);
+    () => `Aircraft have struck ${placeIn(view, target)}.`);
   const restart = () => {
     setConfirming(false);
     setChosen([]);
-    setArea(null);
+    chooseArea(null);
     void act([newWar]);
   };
 
   const { briefing, support } = view;
-  const objective = inSentence(areaName(view, briefing.objective));
+  const objective = placeIn(view, briefing.objective);
   const hoursLeft = briefing.durationHours - view.hour;
   return (
     <div className="screen">
@@ -97,18 +108,18 @@ export function App() {
       <UnitList view={view} selected={selected} toggle={toggle} />
 
       <section className="map" aria-label="War map">
-        <MapView view={view} selected={selected} area={area} goal={goal} toggle={toggle} chooseArea={setArea} />
+        <MapView view={view} selected={selected} area={area} drawn={drawn} goal={goal} select={setChosen} chooseArea={chooseArea} draw={draw} />
         <p className={notice?.bad ? "notice bad" : "notice"} role="status" hidden={!notice}>{notice?.text}</p>
         {view.winner && <Ending view={view} restart={restart} busy={busy} />}
       </section>
 
       <aside className="panel">
-        {area && <AreaPanel view={view} area={area} busy={busy} strike={strike} close={() => setArea(null)} />}
+        {area && <AreaPanel view={view} area={area} busy={busy} strike={strike} close={() => chooseArea(null)} />}
         {units.length > 0 && area && (
-          <OrderForm key={`${area} ${view.controllers[area]} ${view.hour} ${[...selected].sort().join()}`}
-            view={view} units={units} area={area} busy={busy} showGoal={setGoal} send={(draft) => void giveOrders(area, draft)} />
+          <OrderForm key={`${view.controllers[area]} ${view.hour} ${[...selected].sort().join()}`}
+            view={view} units={units} area={area} drawn={drawn} clearPath={() => setDrawn(null)} busy={busy} showGoal={setGoal} send={(draft) => void giveOrders(area, draft)} />
         )}
-        {units.length > 0 && !area && <p className="hint">Now click an area on the map to send {units.length === 1 ? "this battalion" : `these ${units.length} battalions`} there.</p>}
+        {units.length > 0 && !area && <p className="hint">Now drag from {units.length === 1 ? "this battalion" : `these ${units.length} battalions`} across the map to draw a path, or click where to go.</p>}
         {units.length === 0 && area && !view.winner && <p className="hint">To send troops here, click battalions in the list or on the map.</p>}
         {units.length === 0 && !area && (
           <section>
@@ -116,11 +127,11 @@ export function App() {
             <p>Take {objective}, then hold it until {dateTime(view, briefing.durationHours)}. Expect a German counterattack.</p>
             <ol>
               <li>Click the battalions you want to use.</li>
-              <li>Click the area to attack or move to.</li>
+              <li>Drag from them across the map to draw their path, or click a place to take the quickest way.</li>
               <li>Set the start time and artillery, then send the orders.</li>
               <li>Advance time and read the reports.</li>
             </ol>
-            <p className="note">Numbers on the roads are marching hours. A thin road lets one battalion attack at a time, and a thick one lets two. Attacks from two directions weaken the defense.</p>
+            <p className="note">Nobody can cross the marsh except on a causeway or bridge, where one battalion attacks at a time. Roads are fastest. Troops next to the enemy move slowly, and attacks from two directions weaken the defense.</p>
           </section>
         )}
         <section className="reports">

@@ -29,7 +29,7 @@ Check open pull requests and branches before you start, so two agents don't buil
 - `npm run generate` rebuilds `contracts/messages.ts` after a schema change. Never edit that file by hand.
 - `npm run fight -- --runs 1000` shows how a combat change affects the odds.
 - `npm run war -- --plan all --runs 100` shows how a war rule or AI change affects each plan.
-- `WARS=1000 node --test server/test/simulate.test.ts` runs the milestone 2 gate.
+- `WARS=1000 node --test server/test/simulate.test.ts` runs the 1,000-war gate. It takes a few minutes.
 
 ## Working rules
 

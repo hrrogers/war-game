@@ -204,6 +204,20 @@ When the situation changes, a commander decides in this order:
 
 **Personality** comes from three numbers per commander: boldness, initiative and loyalty. Bold commanders accept worse odds. Those with initiative act sooner. Loyalty decides whether they keep obeying you.
 
+### Who sets the objective
+
+The commander at each level sets the objective for the level below, down to the squad. No map has one fixed objective of its own.
+
+| Who decides | What they set |
+| --- | --- |
+| Allied leaders | Where to strike and what must be won |
+| Supreme commander | Each general's objective |
+| Field general | What each battalion takes or holds, and in what order |
+| Battalion or company commander | What each squad must do: take a building, hold a crossing, cover a flank |
+| Squad leader | How to do it |
+
+A player or an AI can fill any of these places. If nobody plays the level above, its AI sets the objective. At Carentan the scenario does this for now: it tells the general to take and hold the town, and the general chooses everything below that.
+
 ### Loyalty and refusing orders
 
 Friends who hold a command can refuse an order outright at any difficulty. AI commanders start loyal, and difficulty sets what happens when that loyalty wears down.
@@ -303,7 +317,8 @@ This replaces the spec’s single-battle scope and brings the AI general forward
 - The campaign opens at Tehran for now, and covers the Eastern Front, the Balkans and northern Europe as well as the west.
 - Stage 1 may be built now. Later stages wait until Stage 1 has been played.
 - Players can be Stalin and command the Eastern Front.
-
+- The commander at each level sets the objective for the level below, down to the squad.
+- When a place is captured, the side that lost it learns this only when its troops can see it or it loses contact with a unit there.
 - Players command the Allies first. Germany becomes playable later.
 - Allied players win together when Germany surrenders, for now. Each leader is then ranked on their own goals. Letting players keep going after the surrender is an idea for later.
 - A full campaign takes about 9 hours, saved across several evenings. A shorter version comes later.

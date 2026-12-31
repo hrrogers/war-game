@@ -1,7 +1,7 @@
 // A simple AI commander. It follows a plan and sees only what its side knows.
 import type { Order, Plan } from "./data.ts";
 import {
-  averageMorale, findRoute, fitMen, giveCommand, isDaylight, neighbors, strength, viewFor,
+  averageMorale, findRoute, fitMen, giveCommand, isDaylight, neighbors, sightFrom, strength, viewFor,
   type Command, type SideView, type War, type WarData, type WarUnit,
 } from "./war.ts";
 
@@ -42,8 +42,8 @@ export function decide(view: SideView, data: WarData, plan: Plan): Command[] {
 
   for (const [target, units] of attackers) {
     const reported = view.reports.find((r) => r.area === target)?.approximateMen;
-    // Seen from next door, an area without a report is empty. Otherwise, assume it is defended.
-    const visible = view.units.some((u) => u.status === "active" && neighbors(campaign, u.area).some((n) => n.area === target));
+    // An area our troops can see without a report is empty. Otherwise, assume it is defended.
+    const visible = view.units.some((u) => u.status === "active" && sightFrom(campaign, u.area).includes(target));
     const enemy = reported ?? (visible ? 0 : ai.assumedEnemyMen);
     const area = campaign.areas.find((a) => a.id === target)!;
     const approaches = neighbors(campaign, target).filter((n) => ours(n.area)).reduce((total, n) => total + n.attackLimit, 0);
@@ -65,7 +65,7 @@ export function decide(view: SideView, data: WarData, plan: Plan): Command[] {
       const last = route.steps.at(-2) ?? unit.area;
       return route.hours - neighbors(campaign, last).find((n) => n.area === target)!.hours;
     };
-    const startHour = view.hour + rules.orderDelayHours + Math.max(0, ...ready.slice(0, frontage).map(hoursToReach));
+    const startHour = view.hour + rules.orderDelayHours + Math.ceil(Math.max(0, ...ready.slice(0, frontage).map(hoursToReach)));
     for (const unit of units) {
       const now = currentOrder(unit);
       if (now?.goal === "seize" && now.area === target) continue;

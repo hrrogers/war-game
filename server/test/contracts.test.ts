@@ -33,7 +33,7 @@ test("valid messages pass", () => {
 test("valid results and player messages pass, and broken ones don't", () => {
   const { sequence: _sequence, type: _type, ...shared } = checkpoint;
   const result: BattleResult = { ...shared, type: "BattleResult", outcome: "defender_held", events: [{ minute: 5, text: "Contact." }] };
-  const playerOrder: PlayerOrder = { kind: "order", unitId: "us-1", order: { ...order, goal: "seize" }, startHour: 3, artilleryMissions: 2 };
+  const playerOrder: PlayerOrder = { kind: "order", unitId: "us-1", order: { ...order, goal: "seize" }, startHour: 3, strikeHour: 4, artilleryMissions: 2 };
   const airStrike: PlayerAirStrike = { kind: "air_strike", area: "hill-30" };
   const advance: PlayerAdvance = { hours: 3, stopAtReport: false };
   assert.deepEqual(validate(loadSchema("BattleResult"), result), []);

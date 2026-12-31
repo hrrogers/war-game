@@ -62,9 +62,20 @@
       "type": "integer",
       "minimum": 0
     },
+    "strikeHour": {
+      "type": "integer",
+      "minimum": 0
+    },
     "artilleryMissions": {
       "type": "integer",
       "minimum": 0
+    },
+    "path": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1
+      }
     }
   }
 }

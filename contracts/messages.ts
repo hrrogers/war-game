@@ -106,7 +106,9 @@ export type PlayerOrder = {
     onFailure: "hold" | "withdraw" | "call_reserve";
   };
   startHour?: number;
+  strikeHour?: number;
   artilleryMissions?: number;
+  path?: Array<string>;
 };
 
 export type WarEvent = {
