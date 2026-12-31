@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import type { Order } from "../src/data.ts";
 import { loadWarData } from "../src/simulate.ts";
-import { advanceHour, coverAt, createWar, fitMen, giveCommand, viewFor, type Command, type War } from "../src/war.ts";
+import { advanceHour, coverAt, createWar, fitMen, giveCommand, orderRoute, viewFor, type Command, type War } from "../src/war.ts";
 
 const data = loadWarData();
 const order = (goal: Order["goal"], area: string, more: Partial<Order> = {}): Order =>
@@ -65,8 +65,6 @@ test("bad commands are refused and change nothing", () => {
     give(war, "us-501-1", order("hold", "paris")),
     give(war, "us-501-1", order("hold", "brevands", { deadlineMinutes: 0 })),
     give(war, "us-501-1", order("hold", "brevands", { deadlineMinutes: 90.5 })),
-    give(war, "us-501-1", order("hold", "brevands", { deadlineMinutes: 60 })), // It takes an hour to arrive.
-    give(war, "us-501-1", order("seize", "river-crossing", { deadlineMinutes: 240 }), { startHour: 4 }),
     give(war, "us-501-1", order("hold", "brevands", { maxCasualtyShare: 2 })),
     give(war, "us-501-1", order("hold", "brevands", { maxCasualtyShare: NaN })),
     give(war, "us-501-1", hold, { artilleryMissions: 11 }),
@@ -207,7 +205,7 @@ test("a late battle stops when the war ends", () => {
 
 test("an attack stops when its order runs out", () => {
   const war = besideFarm(10);
-  give(war, "us-502-1", order("seize", "ingouf-farm", { deadlineMinutes: 120, maxCasualtyShare: 1 }));
+  give(war, "us-502-1", order("seize", "ingouf-farm", { deadlineMinutes: 60, maxCasualtyShare: 1 }));
   run(war, 1);
   assert.equal(war.battles[0]!.result.elapsedMinutes, 60);
 });
@@ -230,7 +228,7 @@ test("an order given during a battle waits, and leaves the battle alone", () => 
 
 test("a march can't take enemy ground once its order runs out", () => {
   const war = createWar(data, 1);
-  give(war, "us-502-1", order("seize", "causeway", { deadlineMinutes: 120 }));
+  give(war, "us-502-1", order("seize", "causeway", { deadlineMinutes: 60 }));
   run(war, 5);
   assert.equal(unit(war, "us-502-1").area, "saint-come-du-mont");
   assert.equal(war.controllers["causeway"], "german");
@@ -340,7 +338,7 @@ test("beaten defenders fall back toward their supplies, shaken and needing rest"
 
 test("orders take time to arrive, and end when they expire", () => {
   const war = createWar(data, 1);
-  give(war, "us-501-1", order("hold", "brevands", { deadlineMinutes: 180 }), { artilleryMissions: 2 });
+  give(war, "us-501-1", order("hold", "brevands", { deadlineMinutes: 120 }), { artilleryMissions: 2 });
   assert.equal(unit(war, "us-501-1").order, null);
   run(war, data.rules.orderDelayHours);
   assert.equal(unit(war, "us-501-1").order?.order.goal, "hold");
@@ -376,4 +374,59 @@ test("reinforcements wait while the enemy holds their way in", () => {
   war.controllers["saint-come-du-mont"] = "american";
   run(war, 1);
   assert.equal(unit(war, "us-cca-tank").status, "active");
+});
+
+test("a deadline counts from when the unit can start", () => {
+  const war = besideFarm(10);
+  // Starts in 24 hours and lasts 12, like a scheduled attack from the browser map.
+  assert.equal(give(war, "us-502-1", order("seize", "ingouf-farm", { deadlineMinutes: 12 * 60 }), { startHour: 34 }), null);
+  assert.equal(unit(war, "us-502-1").pending!.expiresHour, 46);
+  run(war, 23);
+  assert.equal(war.battlesFought, 0);
+  run(war, 1);
+  assert.equal(war.battlesFought, 1);
+
+  // Without a later start, it counts from when the order arrives.
+  give(war, "us-501-1", order("hold", "brevands", { deadlineMinutes: 60 }));
+  assert.equal(unit(war, "us-501-1").pending!.expiresHour, war.hour + data.rules.orderDelayHours + 1);
+});
+
+test("an attack goes through friendly ground when it can, and other orders always do", () => {
+  // Only the roads, as the browser map has them.
+  const roads = { links: data.campaign.links };
+  const steps = (goal: Order["goal"], friendly: string[]) =>
+    orderRoute(roads, "saint-come-du-mont", { goal, area: "carentan" }, (a) => friendly.includes(a))?.steps ?? null;
+  const crossing = ["saint-come-du-mont", "brevands", "river-crossing"];
+  assert.deepEqual(steps("seize", crossing), ["brevands", "river-crossing", "carentan"]);
+  assert.deepEqual(steps("seize", ["saint-come-du-mont"]), ["causeway", "ingouf-farm", "carentan"], "it fights through if it must");
+  assert.equal(steps("hold", crossing), null);
+  assert.deepEqual(steps("hold", [...crossing, "carentan"]), ["brevands", "river-crossing", "carentan"]);
+
+  const war = createWar(data, 1);
+  war.controllers["river-crossing"] = "american";
+  give(war, "us-502-1", order("seize", "carentan"));
+  run(war, 1);
+  assert.equal(unit(war, "us-502-1").moving?.to, "brevands");
+});
+
+test("a side's view shows exactly how much artillery a new order can have", () => {
+  const check = (war: War) => {
+    const view = viewFor(war, data, "american");
+    const spare = view.support.artillery + view.units.find((u) => u.id === "us-502-1")!.artillery;
+    const hold = order("hold", "saint-come-du-mont");
+    assert.equal(typeof give(structuredClone(war), "us-502-1", hold, { artilleryMissions: spare + 1 }), "string");
+    assert.equal(give(structuredClone(war), "us-502-1", hold, { artilleryMissions: spare }), null);
+    return spare;
+  };
+  const waiting = createWar(data, 1);
+  give(waiting, "us-502-1", order("seize", "causeway"), { artilleryMissions: 6 });
+  assert.equal(viewFor(waiting, data, "american").units.find((u) => u.id === "us-502-1")!.artillery, 6);
+  assert.equal(check(waiting), 10);
+
+  // Missions already taken into a battle can't be used again until it ends.
+  const fighting = besideFarm(10);
+  give(fighting, "us-502-1", order("seize", "ingouf-farm"), { artilleryMissions: 4 });
+  run(fighting, 1);
+  give(fighting, "us-502-1", order("hold", "causeway"), { artilleryMissions: 3 });
+  assert.equal(check(fighting), 6);
 });

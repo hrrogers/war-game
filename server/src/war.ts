@@ -26,7 +26,10 @@ export type WarUnit = {
   companies: WarCompany[];
   ammoReserve: number;
   maxAmmoReserve: number;
-  /** Missions assigned to this unit and not yet fired. */
+  /**
+   * Missions assigned to this unit and not yet fired, including any for a pending order.
+   * A new order can use these plus the side's pool.
+   */
   artillery: number;
   order: UnitOrder | null;
   pending: (UnitOrder & { effectiveHour: number }) | null;
@@ -86,13 +89,16 @@ function unitOf(war: War, id: string): WarUnit {
   if (!unit) throw new Error(`Unknown unit: ${id}`);
   return unit;
 }
-export function neighbors(campaign: Campaign, area: string): Array<{ area: string; hours: number; attackLimit: number }> {
+/** The part of a campaign needed to find routes. The browser map has this without the rest. */
+export type RoadNetwork = Pick<Campaign, "links">;
+
+export function neighbors(campaign: RoadNetwork, area: string): Array<{ area: string; hours: number; attackLimit: number }> {
   return campaign.links.flatMap(({ between: [a, b], hours, attackLimit }) =>
     a === area ? [{ area: b, hours, attackLimit }] : b === area ? [{ area: a, hours, attackLimit }] : []);
 }
 
 /** The quickest route, not including the starting area. Null if there isn't one. */
-export function findRoute(campaign: Campaign, from: string, to: string, canEnter: (area: string) => boolean): { steps: string[]; hours: number } | null {
+export function findRoute(campaign: RoadNetwork, from: string, to: string, canEnter: (area: string) => boolean): { steps: string[]; hours: number } | null {
   const best = new Map([[from, { steps: [] as string[], hours: 0 }]]);
   const open = new Set([from]);
   while (open.size > 0) {
@@ -108,6 +114,15 @@ export function findRoute(campaign: Campaign, from: string, to: string, canEnter
     }
   }
   return null;
+}
+
+/**
+ * The route a unit takes to follow an order. The browser map uses this too, so its preview matches the server.
+ * Only an attack may enter enemy ground, and it goes through friendly ground as far as the target if it can.
+ */
+export function orderRoute(campaign: RoadNetwork, from: string, order: Pick<Order, "goal" | "area">, isFriendly: (area: string) => boolean) {
+  if (order.goal !== "seize") return findRoute(campaign, from, order.area, isFriendly);
+  return findRoute(campaign, from, order.area, (a) => a === order.area || isFriendly(a)) ?? findRoute(campaign, from, order.area, () => true);
 }
 
 export function hourOfDay(campaign: Campaign, hour: number): number {
@@ -197,9 +212,8 @@ export function giveCommand(war: War, data: WarData, side: Side, command: Comman
   if (!(order.maxCasualtyShare >= 0 && order.maxCasualtyShare <= 1)) return "The casualty limit must be between 0 and 1.";
   if (!Number.isSafeInteger(startHour) || startHour < 0) return "The start hour must be a whole number.";
   const effectiveHour = war.hour + rules.orderDelayHours;
-  const expiresHour = war.hour + Math.ceil(order.deadlineMinutes / 60);
-  if (expiresHour <= effectiveHour) return "The deadline passes before the order can reach the unit.";
-  if (expiresHour <= startHour) return "The deadline must be later than the start hour.";
+  // The deadline counts from when the unit can start, so a delayed attack gets its full time.
+  const expiresHour = Math.max(effectiveHour, startHour) + Math.ceil(order.deadlineMinutes / 60);
   if (!Number.isSafeInteger(missions) || missions < 0) return "Artillery missions must be a whole number, 0 or more.";
   if (missions > support.artillery + unit.artillery) return "Not enough artillery missions left today.";
 
@@ -423,9 +437,7 @@ function followOrder(war: War, data: WarData, unit: WarUnit): string | null {
   if (!unit.order || unit.battleId || unit.moving || unit.area === unit.order.order.area) return null;
   const { order, startHour } = unit.order;
   const friendly = (area: string) => war.controllers[area] === unit.side;
-  // Only an attack may enter enemy ground. Every other order keeps to friendly areas.
-  const route = findRoute(data.campaign, unit.area, order.area, (a) => order.goal === "seize" || friendly(a));
-  const next = route?.steps[0];
+  const next = orderRoute(data.campaign, unit.area, order, friendly)?.steps[0];
   if (!next) return null;
   if (battleAt(war, next)) return null;
   const defended = isDefended(war, next, enemyOf(unit.side));

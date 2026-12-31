@@ -11,6 +11,8 @@
 - A map battle is worked out when it starts, and its result is kept hidden until it ends. Nothing else can change its units until then. Milestone 4 will replace that result with the one from Unreal when someone is playing the battle.
 - A battalion in a battle can be given a new order, but it takes effect only when the battle ends. Stage 1 of the expansion plan will let orders reach a battle while it runs.
 - A battalion attacking elsewhere leaves its area open. If the enemy takes that area and the attack fails, the battalion falls back to another friendly area or surrenders.
+- An order's deadline counts from when the unit can start: the hour the order arrives, or its start hour if that is later.
+- An attack goes through friendly ground as far as its target if it can, even when that is slower. `orderRoute` decides this for both the server and the browser map.
 - An attack stops when its order runs out or the war ends, even in the middle of a battle.
 - Artillery counts against the day it is fired. Missions reserved for a battle that runs past the daily refill are returned when it ends, so the pool doesn't show how the battle is going.
 - Each approach limits how many battalions can attack along it, so attacking from two directions is an advantage.
