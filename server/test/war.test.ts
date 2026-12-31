@@ -68,6 +68,8 @@ test("bad commands are refused and change nothing", () => {
     give(war, "us-501-1", order("hold", "brevands", { deadlineMinutes: 90.5 })),
     give(war, "us-501-1", order("hold", "brevands", { maxCasualtyShare: 2 })),
     give(war, "us-501-1", order("hold", "brevands", { maxCasualtyShare: NaN })),
+    give(war, "us-501-1", hold, { startHour: 5, strikeHour: 4 }),
+    give(war, "us-501-1", hold, { strikeHour: 4.5 }),
     give(war, "us-501-1", hold, { artilleryMissions: 11 }),
     give(war, "us-501-1", hold, { artilleryMissions: -1 }),
     giveCommand(war, data, "american", { kind: "air_strike", area: "carentan" }), // It is night.

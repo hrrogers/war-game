@@ -4,7 +4,7 @@ import { test } from "node:test";
 import { loadWarData } from "../../server/src/simulate.ts";
 import { advanceHour, createWar, giveCommand, viewFor, type War } from "../../server/src/war.ts";
 import { clock, dateTime, describe, losses, placeIn, shortName } from "../src/format.ts";
-import { attackRoom, buildOrders, extendPath, newDraft, pathChecks, planRoute, schedule, togetherHour, type Draft, type DrawnPath } from "../src/planning.ts";
+import { attackRoom, buildOrders, extendPath, newDraft, orderWay, pathChecks, planRoute, schedule, togetherHour, type Draft, type DrawnPath } from "../src/planning.ts";
 
 const data = loadWarData();
 const view = (war: War) => viewFor(war, data, "american");
@@ -134,6 +134,7 @@ test("the supply forecast matches what happens after the march", () => {
     assert.equal(checks.supplied, someoneStays);
     send(war, ["us-502-1"], "causeway", { goal: "hold" }, drawn);
     runUntil(war, () => unit(war, "us-502-1").area === "causeway");
+    assert.equal(view(war).units.find((u) => u.id === "us-502-1")!.inSupply, someoneStays, "as soon as it arrives");
     advanceHour(war, data);
     // The Germans stay put, so the only change is who left.
     assert.equal(unit(war, "de-fjr6-3").area, "hex-8-3");
@@ -149,6 +150,55 @@ test("enemies beside the starting hexagon are mentioned, and only slow a march t
   assert.deepEqual(staying?.nearby.map((r) => [r.area, r.slows]), [["hex-8-3", false]]);
   const along = pathChecks(view(war), pick(war, "us-502-2"), "hex-8-4", "hold", ["hex-7-3", "hex-8-4"]);
   assert.deepEqual(along?.nearby.map((r) => [r.area, r.slows]), [["hex-8-3", true]]);
+});
+
+test("two enemies who slow a step between them are both blamed for it", () => {
+  const war = createWar(data, 1);
+  for (const u of war.units) if (u.side === "german") u.area = "hex-20-19";
+  unit(war, "us-502-1").area = "hex-1-0";
+  const hours = () => pathChecks(view(war), pick(war, "us-502-1"), "hex-2-0", "hold", ["hex-1-0", "hex-2-0"])!;
+  const clear = hours().hours;
+  unit(war, "de-fjr6-3").area = "hex-0-0";
+  assert.deepEqual([hours().hours, hours().nearby.map((r) => r.slows)], [clear, [false]], "one end only");
+  unit(war, "de-fjr6-2").area = "hex-3-0";
+  assert.equal(hours().hours, clear * data.campaign.hexagons!.closeSlowdown);
+  assert.deepEqual(hours().nearby.map((r) => [r.area, r.slows]), [["hex-0-0", true], ["hex-3-0", true]]);
+});
+
+test("a planned attack never strikes early, even if friends open a quicker way", () => {
+  const war = createWar(data, 1);
+  unit(war, "us-502-2").area = "hex-8-4";
+  war.controllers["hex-8-4"] = "american";
+  const [plan] = schedule(view(war), pick(war, "us-502-1"), "ingouf-farm", { ...draft, timing: 12 });
+  assert.deepEqual([plan!.startHour, plan!.strikeHour, plan!.thereHour], [11, 12, 12]);
+  send(war, ["us-502-1"], "ingouf-farm", { timing: 12 });
+  send(war, ["us-502-2"], "hex-9-6", { timing: "now" });
+  runUntil(war, () => war.hour === 11);
+  assert.equal(war.controllers["causeway"], "american", "the way is open");
+  assert.equal(war.battles.length, 0);
+  assert.equal(describe(view(war), pick(war, "us-502-1")[0]!), "Attacks Ingouf Farm at 10:00");
+  runUntil(war, () => war.battles.length > 0);
+  assert.equal(war.hour, 12);
+  assert.ok(war.battles[0]!.attackers.includes("us-502-1"));
+});
+
+test("the map shows a blocked path as it was drawn, because the battalion won't look for another", () => {
+  const war = createWar(data, 1);
+  const drawn = [start, "hex-7-3", "hex-6-3"];
+  send(war, ["us-502-1"], "hex-6-3", { goal: "hold" }, drawn);
+  send(war, ["us-502-2"], "hex-6-3", { goal: "hold" });
+  const way = (id: string) => orderWay(view(war), pick(war, id)[0]!);
+  assert.deepEqual(way("us-502-1"), { places: drawn, blockedAt: null });
+  war.controllers["hex-7-3"] = "german";
+  advanceHour(war, data);
+  assert.deepEqual(way("us-502-1"), { places: drawn, blockedAt: "hex-7-3" });
+  assert.match(describe(view(war), pick(war, "us-502-1")[0]!), /The path you drew is blocked at /);
+  // Without a drawn path, a battalion does go around.
+  assert.equal(way("us-502-2")!.blockedAt, null);
+  assert.ok(!way("us-502-2")!.places.includes("hex-7-3"));
+  for (let i = 0; i < 6; i += 1) advanceHour(war, data);
+  assert.equal(unit(war, "us-502-1").area, start);
+  assert.equal(unit(war, "us-502-2").area, "hex-6-3");
 });
 
 test("the attack time shown is when the battle starts, for every way of timing it", () => {

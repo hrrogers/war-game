@@ -8,7 +8,7 @@ import { hexCorners } from "../../server/src/hexmap.ts";
 import type { SideView, WarUnit } from "../../server/src/war.ts";
 import { fitMen } from "../../server/src/war.ts";
 import { describe, placeIn, shortName } from "./format.ts";
-import { extendPath, planRoute, type DrawnPath, type Goal } from "./planning.ts";
+import { extendPath, orderWay, planRoute, type DrawnPath, type Goal } from "./planning.ts";
 
 setWorkerUrl(workerUrl);
 
@@ -16,7 +16,7 @@ type Props = {
   view: SideView; selected: string[]; area: string | null; drawn: DrawnPath | null; goal: Goal;
   select: (ids: string[]) => void; chooseArea: (id: string) => void; draw: (path: DrawnPath) => void;
 };
-type Line = { from: string; to: string; kind: "order" | "plan"; last: boolean };
+type Line = { from: string; to: string; kind: "order" | "plan" | "blocked"; last: boolean };
 
 const colors = { paper: "#e8e2d0", american: "#2f6ba3", german: "#b5432a", road: "#6b5f4a", order: "#1f4f7d", plan: "#d08a00", ink: "#29261f" };
 /** One color for each letter in the map file. */
@@ -45,7 +45,8 @@ function styleFor({ briefing }: SideView): StyleSpecification {
       { id: "borders", type: "line", source: "ground", paint: { "line-color": colors.ink, "line-width": 0.5, "line-opacity": 0.25 } },
       { id: "roads", type: "line", source: "roads", layout: { "line-cap": "round" }, paint: { "line-color": colors.road, "line-width": 3 } },
       { id: "chosen", type: "line", source: "chosen", paint: { "line-color": colors.ink, "line-width": 3 } },
-      { id: "moves", type: "line", source: "moves", layout: { "line-cap": "round", "line-join": "round" }, paint: { "line-color": ["match", ["get", "kind"], "plan", colors.plan, colors.order], "line-width": ["match", ["get", "kind"], "plan", 6, 4] } },
+      { id: "blocked", type: "line", source: "moves", filter: ["==", ["get", "kind"], "blocked"], paint: { "line-color": colors.german, "line-width": 4, "line-dasharray": [1.5, 1] } },
+      { id: "moves", type: "line", source: "moves", filter: ["!=", ["get", "kind"], "blocked"], layout: { "line-cap": "round", "line-join": "round" }, paint: { "line-color": ["match", ["get", "kind"], "plan", colors.plan, colors.order], "line-width": ["match", ["get", "kind"], "plan", 6, 4] } },
     ],
   };
 }
@@ -61,12 +62,13 @@ function moveLines(view: SideView, selected: string[], area: string | null, draw
     });
   };
   for (const unit of view.units) {
-    const given = unit.pending ?? unit.order;
-    if (unit.status !== "active" || !given || selected.includes(unit.id)) continue;
-    const { order } = given;
-    const path = given.path ?? given.route;
-    const aim = order.goal === "seize" ? "seize" : "hold";
-    add(unit.area, (planRoute(view, unit, order.area, aim, path) ?? planRoute(view, unit, order.area, aim))?.steps ?? [], "order");
+    const way = unit.status === "active" && !selected.includes(unit.id) ? orderWay(view, unit) : null;
+    if (!way) continue;
+    const { places, blockedAt } = way;
+    // From the step into the blocked place onward, the battalion can't follow its path.
+    const stop = blockedAt === null ? places.length : Math.max(1, places.indexOf(blockedAt));
+    add(places[0]!, places.slice(1, stop), "order");
+    add(places[stop - 1]!, places.slice(stop), "blocked");
   }
   // While drawing, the path shows even if the order it's for can't use it yet.
   if (drawn) add(drawn[0]!, drawn.slice(1), "plan");

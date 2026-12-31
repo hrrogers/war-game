@@ -3,7 +3,7 @@ import { test } from "node:test";
 import { hexDistance, hexNeighbors, type Hex } from "../src/hexmap.ts";
 import { createRandom } from "../src/random.ts";
 import { loadWarData } from "../src/simulate.ts";
-import { advanceHour, createWar, findRoute, giveCommand, neighbors, viewFor, type War } from "../src/war.ts";
+import { advanceHour, createWar, findRoute, giveCommand, neighbors, sightFrom, viewFor, type War } from "../src/war.ts";
 
 const data = loadWarData();
 const { campaign } = data;
@@ -291,4 +291,123 @@ test("a march to friendly ground finds a new way if the enemy takes the old one"
   run(war, 6);
   assert.equal(unit(war, "us-502-1").area, "hex-15-2");
   assert.equal(war.controllers["hex-13-2"], "german");
+});
+
+const inForce = (war: War, id: string, area: string, goal: "seize" | "hold" = "seize") => {
+  unit(war, id).order = { order: { goal, area, deadlineMinutes: 6000, maxCasualtyShare: 1, onFailure: "hold" }, startHour: 0, expiresHour: 100 };
+};
+/** Takes every unit out of the war except these. */
+const only = (war: War, ...ids: string[]) => { for (const u of war.units) if (!ids.includes(u.id)) u.status = "destroyed"; };
+
+test("the battalion that arrives first in the hour gets the ground, whatever the seed", () => {
+  for (let seed = 1; seed <= 12; seed += 1) {
+    const war = createWar(data, seed);
+    only(war, "us-502-1", "de-fjr6-3");
+    unit(war, "us-502-1").area = "hex-8-2";
+    unit(war, "de-fjr6-3").area = "hex-6-1";
+    war.controllers["hex-6-1"] = "german";
+    for (const id of ["us-502-1", "de-fjr6-3"]) inForce(war, id, "saint-come-du-mont");
+    run(war, 1);
+    assert.deepEqual(["us-502-1", "de-fjr6-3"].map((id) => unit(war, id).moving?.arrivesHour), [1.25, 1.5]);
+    run(war, 1);
+    assert.equal(unit(war, "us-502-1").area, "saint-come-du-mont", `seed ${seed}`);
+    assert.equal(war.battles[0]?.attacker, "german", `seed ${seed}`);
+  }
+});
+
+test("several quick steps can still beat one slow step to the same ground", () => {
+  for (let seed = 1; seed <= 12; seed += 1) {
+    const war = createWar(data, seed);
+    only(war, "us-502-1", "de-fjr6-3");
+    unit(war, "de-fjr6-3").area = "hex-10-1";
+    war.controllers["hex-10-1"] = "german";
+    inForce(war, "us-502-1", "hex-10-2");
+    inForce(war, "de-fjr6-3", "hex-10-2");
+    // The Americans get there on the road at 1.75, with their third step this hour.
+    unit(war, "us-502-1").moving = { to: "hex-8-2", arrivesHour: 1.25 };
+    unit(war, "de-fjr6-3").moving = { to: "hex-10-2", arrivesHour: 1.9 };
+    war.hour = 1;
+    run(war, 1);
+    assert.equal(unit(war, "us-502-1").area, "hex-10-2", `seed ${seed}`);
+    assert.equal(unit(war, "de-fjr6-3").area, "hex-10-1", `seed ${seed}`);
+  }
+});
+
+test("a battalion keeps the way it chose when its first step is an assault", () => {
+  const war = createWar(data, 1);
+  only(war, "us-502-1", "de-fjr6-3");
+  const [attacker, defender] = [unit(war, "us-502-1"), unit(war, "de-fjr6-3")];
+  attacker.area = "hex-9-6";
+  war.controllers["hex-9-6"] = "american";
+  defender.area = "ingouf-farm";
+  defender.companies.forEach((c, i) => { c.fit = i === 0 ? 5 : 0; c.killed = c.start - c.fit; });
+  inForce(war, "us-502-1", "carentan");
+  run(war, 1);
+  assert.equal(war.battles[0]?.area, "ingouf-farm");
+  const chosen = attacker.order!.route;
+  assert.ok(chosen);
+  assert.deepEqual(chosen.slice(0, 2), ["hex-9-6", "ingouf-farm"]);
+  // A way through friendly ground opens while they fight.
+  for (const area of ["hex-10-7", "hex-11-8", "hex-11-9"]) war.controllers[area] = "american";
+  while (war.battles.length > 0) run(war, 1);
+  assert.equal(attacker.area, "ingouf-farm");
+  while (attacker.moving === null && war.hour < 40) run(war, 1);
+  assert.equal(attacker.moving?.to, chosen[2]);
+});
+
+test("a battalion still waiting for room to attack hasn't settled on a way", () => {
+  const war = createWar(data, 1);
+  for (const id of ["us-502-1", "us-502-2"]) {
+    unit(war, id).area = "hex-9-6";
+    inForce(war, id, "ingouf-farm");
+  }
+  war.controllers["hex-9-6"] = "american";
+  run(war, 1);
+  const [battle] = war.battles;
+  assert.equal(battle?.attackers.length, 1);
+  for (const id of ["us-502-1", "us-502-2"]) assert.equal(unit(war, id).order!.route !== undefined, battle!.attackers.includes(id), id);
+});
+
+test("troops who pass within sight of lost ground remember it, even if they are gone within the hour", () => {
+  const war = createWar(data, 1);
+  for (const u of war.units) if (u.side === "american") u.area = "saint-come-du-mont";
+  unit(war, "us-502-1").area = "hex-15-1";
+  war.controllers["brevands"] = war.controllers["hex-0-0"] = "german";
+  const before = viewFor(war, data, "american").controllers;
+  assert.equal(before["brevands"], "american");
+  send(war, "us-502-1", "hex-15-2", ["hex-16-2", "hex-15-2"], "hold");
+  while (unit(war, "us-502-1").area !== "hex-15-2") {
+    assert.notEqual(unit(war, "us-502-1").area, "hex-16-2", "it has to pass in the middle of an hour");
+    run(war, 1);
+  }
+  const after = viewFor(war, data, "american").controllers;
+  assert.equal(after["brevands"], "german");
+  assert.deepEqual(news(war, "american"), ["Brévands is in German hands."]);
+  assert.equal(after["hex-0-0"], "american", "out of sight all along");
+});
+
+test("a retreating battalion remembers the lost ground it passes within sight of", () => {
+  const war = createWar(data, 1);
+  only(war, "us-501-1", "de-fjr6-3");
+  const beaten = unit(war, "us-501-1");
+  beaten.area = "hex-11-2";
+  beaten.companies.forEach((c, i) => { c.fit = i === 0 ? 40 : 0; c.killed = c.start - c.fit; });
+  unit(war, "de-fjr6-3").area = "hex-12-2";
+  war.controllers["hex-12-2"] = "german";
+  inForce(war, "de-fjr6-3", "hex-11-2");
+  run(war, 1);
+  assert.equal(war.battles.length, 1);
+  const steps: string[] = [];
+  let here = beaten.area;
+  Object.defineProperty(beaten, "area", { enumerable: true, get: () => here, set: (area: string) => { here = area; steps.push(area); } });
+  while (war.hour + 1 < war.battles[0]!.endsHour) run(war, 1);
+  // Lost since the last look, and out of sight of where they end up.
+  const lost = "hex-9-5";
+  war.known!.american[lost] = "american";
+  war.controllers[lost] = "german";
+  run(war, 1);
+  assert.equal(beaten.status, "active");
+  const inSight = (area: string) => sightFrom(campaign, area).includes(lost);
+  assert.deepEqual([steps.slice(0, -1).some(inSight), inSight(here)], [true, false], steps.join(" "));
+  assert.equal(viewFor(war, data, "american").controllers[lost], "german");
 });
