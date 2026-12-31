@@ -1,0 +1,176 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1240 960" font-family="Helvetica,Arial,sans-serif" font-size="13" fill="#222">
+<title>Hill 30 battlefield, top-down plan</title><rect width="1240" height="960" fill="#fff"/>
+<defs><clipPath id="c"><rect x="60" y="70" width="840" height="840"/></clipPath></defs>
+<text x="60" y="32" font-size="21" font-weight="bold">Hill 30: proposed 600 × 600 m battlefield</text>
+<text x="60" y="53">Lines traced by eye from the IGN 1950–1965 photo mosaic. Tactical marks are design choices.</text>
+<g clip-path="url(#c)"><rect x="60" y="70" width="840" height="840" fill="#eef1e2"/>
+<polygon points="60,70 900,70 900,123 60,123" fill="#2f6db5" fill-opacity=".20"/>
+<polygon points="60,910 648,910 648,857 60,857" fill="#b3402e" fill-opacity=".22"/>
+<polygon points="492,128 594,115 602,164 578,221 487,213" fill="#cfdcae" stroke="none"/>
+<polygon points="337,441 411,457 358,531 309,571" fill="#cfdcae" stroke="none"/>
+<polyline points="386,123 488,123" fill="none" stroke="#4d7a35" stroke-width="5" stroke-linejoin="round"/>
+<polyline points="488,123 594,111 614,148" fill="none" stroke="#4d7a35" stroke-width="5" stroke-linejoin="round"/>
+<polyline points="488,123 482,217" fill="none" stroke="#4d7a35" stroke-width="5" stroke-linejoin="round"/>
+<polyline points="374,209 482,217 586,231" fill="none" stroke="#4d7a35" stroke-width="5" stroke-linejoin="round"/>
+<polyline points="586,233 741,335 887,431" fill="none" stroke="#4d7a35" stroke-width="5" stroke-linejoin="round"/>
+<polyline points="513,327 635,392 741,449" fill="none" stroke="#4d7a35" stroke-width="5" stroke-linejoin="round"/>
+<polyline points="741,449 700,531 659,584" fill="none" stroke="#4d7a35" stroke-width="5" stroke-linejoin="round"/>
+<polyline points="741,449 777,490 704,616" fill="none" stroke="#4d7a35" stroke-width="5" stroke-linejoin="round"/>
+<polyline points="777,539 834,482 900,433" fill="none" stroke="#4d7a35" stroke-width="5" stroke-linejoin="round"/>
+<polyline points="834,172 806,360" fill="none" stroke="#4d7a35" stroke-width="5" stroke-linejoin="round"/>
+<polyline points="708,71 753,119 745,168 900,172" fill="none" stroke="#4d7a35" stroke-width="5" stroke-linejoin="round"/>
+<polyline points="753,91 900,71" fill="none" stroke="#4d7a35" stroke-width="5" stroke-linejoin="round"/>
+<polyline points="521,519 435,649" fill="none" stroke="#4d7a35" stroke-width="5" stroke-linejoin="round"/>
+<polyline points="435,649 346,714" fill="none" stroke="#4d7a35" stroke-width="5" stroke-linejoin="round"/>
+<polyline points="435,649 570,844 643,905" fill="none" stroke="#4d7a35" stroke-width="5" stroke-linejoin="round"/>
+<polyline points="570,844 472,910" fill="none" stroke="#4d7a35" stroke-width="5" stroke-linejoin="round"/>
+<polyline points="706,645 614,779" fill="none" stroke="#4d7a35" stroke-width="5" stroke-linejoin="round"/>
+<polyline points="614,779 692,869 900,852" fill="none" stroke="#4d7a35" stroke-width="5" stroke-linejoin="round"/>
+<polyline points="692,869 643,905" fill="none" stroke="#4d7a35" stroke-width="5" stroke-linejoin="round"/>
+<polyline points="802,714 900,580" fill="none" stroke="#4d7a35" stroke-width="5" stroke-linejoin="round"/>
+<polyline points="73,449 203,514 276,588" fill="none" stroke="#4d7a35" stroke-width="5" stroke-linejoin="round"/>
+<polyline points="236,437 203,514" fill="none" stroke="#4d7a35" stroke-width="5" stroke-linejoin="round"/>
+<polyline points="415,449 358,531 297,588" fill="none" stroke="#4d7a35" stroke-width="5" stroke-linejoin="round"/>
+<polyline points="32,185 122,254 179,319" fill="none" stroke="#4d7a35" stroke-width="5" stroke-linejoin="round"/>
+<polyline points="105,71 32,180" fill="none" stroke="#4d7a35" stroke-width="5" stroke-linejoin="round"/>
+<polyline points="105,71 203,91 285,136" fill="none" stroke="#4d7a35" stroke-width="5" stroke-linejoin="round"/>
+<polyline points="330,425 423,449 521,514 635,576 712,641 798,718 847,744 900,738" fill="none" stroke="#d9c79c" stroke-width="9"/>
+<polyline points="332,419 426,444 524,509 638,570 716,636 802,713 848,738 900,732" fill="none" stroke="#4d7a35" stroke-width="4" stroke-linejoin="round"/>
+<polyline points="329,431 420,455 517,520 631,581 708,645 794,723 845,750 901,745" fill="none" stroke="#4d7a35" stroke-width="4" stroke-linejoin="round"/>
+<polyline points="423,449 513,319 586,233 651,132 692,71" fill="none" stroke="#d9c79c" stroke-width="9"/>
+<polyline points="418,446 508,315 581,230 646,128 687,67" fill="none" stroke="#4d7a35" stroke-width="4" stroke-linejoin="round"/>
+<polyline points="428,453 518,323 591,237 656,135 697,74" fill="none" stroke="#4d7a35" stroke-width="4" stroke-linejoin="round"/>
+<polyline points="388,79 382,132 346,270 330,425 313,506 291,592 248,665" fill="none" stroke="#d9c79c" stroke-width="9"/>
+<polyline points="394,79 388,133 352,271 336,426 319,508 297,594 253,668" fill="none" stroke="#4d7a35" stroke-width="4" stroke-linejoin="round"/>
+<polyline points="382,78 376,130 339,269 324,424 307,505 285,589 242,662" fill="none" stroke="#4d7a35" stroke-width="4" stroke-linejoin="round"/>
+<polyline points="248,669 154,779 61,893" fill="none" stroke="#d9c79c" stroke-width="9"/>
+<polyline points="253,673 159,783 65,897" fill="none" stroke="#4d7a35" stroke-width="4" stroke-linejoin="round"/>
+<polyline points="243,665 149,775 56,889" fill="none" stroke="#4d7a35" stroke-width="4" stroke-linejoin="round"/>
+<polyline points="248,665 301,743" fill="none" stroke="#d9c79c" stroke-width="6"/>
+<polyline points="301,743 366,775 407,808 435,865 457,910" fill="none" stroke="#d9c79c" stroke-width="6"/>
+<polyline points="32,482 65,445 179,323 313,185 399,42" fill="none" stroke="#777" stroke-width="13"/>
+<polyline points="32,482 65,445 179,323 313,185 399,42" fill="none" stroke="#e8e8e8" stroke-width="9"/>
+<rect x="278" y="150" width="25" height="13" transform="rotate(-55 291 156)" fill="#6b5b4d"/>
+<rect x="325" y="150" width="20" height="11" transform="rotate(-60 335 156)" fill="#6b5b4d"/>
+<rect x="340" y="186" width="22" height="13" transform="rotate(-65 351 193)" fill="#6b5b4d"/>
+<rect x="242" y="294" width="34" height="10" transform="rotate(15 258 299)" fill="#6b5b4d"/>
+<rect x="192" y="331" width="31" height="11" transform="rotate(20 207 337)" fill="#6b5b4d"/>
+<rect x="242" y="320" width="22" height="14" transform="rotate(-70 254 327)" fill="#6b5b4d"/>
+<rect x="140" y="294" width="20" height="10" transform="rotate(40 150 299)" fill="#6b5b4d"/>
+<rect x="303" y="727" width="36" height="11" transform="rotate(-42 321 733)" fill="#6b5b4d"/>
+<rect x="283" y="755" width="28" height="11" transform="rotate(-42 297 760)" fill="#6b5b4d"/>
+<rect x="334" y="779" width="28" height="13" transform="rotate(-35 348 785)" fill="#6b5b4d"/>
+<rect x="347" y="745" width="14" height="11" transform="rotate(-35 354 751)" fill="#6b5b4d"/>
+<circle cx="549" cy="278" r="5" fill="#fff" stroke="#222" stroke-width="1.5"/>
+<circle cx="635" cy="392" r="5" fill="#fff" stroke="#222" stroke-width="1.5"/>
+<circle cx="737" cy="333" r="5" fill="#fff" stroke="#222" stroke-width="1.5"/>
+<circle cx="712" cy="641" r="5" fill="#fff" stroke="#222" stroke-width="1.5"/>
+<circle cx="570" cy="541" r="5" fill="#fff" stroke="#222" stroke-width="1.5"/>
+<circle cx="482" cy="580" r="5" fill="#fff" stroke="#222" stroke-width="1.5"/>
+<circle cx="502" cy="747" r="5" fill="#fff" stroke="#222" stroke-width="1.5"/>
+<circle cx="655" cy="720" r="5" fill="#fff" stroke="#222" stroke-width="1.5"/>
+<circle cx="291" cy="592" r="5" fill="#fff" stroke="#222" stroke-width="1.5"/>
+<circle cx="435" cy="649" r="5" fill="#fff" stroke="#222" stroke-width="1.5"/>
+<circle cx="138" cy="482" r="5" fill="#fff" stroke="#222" stroke-width="1.5"/>
+<circle cx="154" cy="779" r="5" fill="#fff" stroke="#222" stroke-width="1.5"/>
+<circle cx="338" cy="345" r="5" fill="#fff" stroke="#222" stroke-width="1.5"/>
+<circle cx="829" cy="240" r="5" fill="#fff" stroke="#222" stroke-width="1.5"/>
+<circle cx="761" cy="514" r="5" fill="#fff" stroke="#222" stroke-width="1.5"/>
+<circle cx="765" cy="170" r="5" fill="#fff" stroke="#222" stroke-width="1.5"/>
+<circle cx="525" cy="334" r="5" fill="#fff" stroke="#222" stroke-width="1.5"/>
+<circle cx="602" cy="244" r="5" fill="#fff" stroke="#222" stroke-width="1.5"/>
+<circle cx="215" cy="523" r="5" fill="#fff" stroke="#222" stroke-width="1.5"/>
+<polygon points="515,469 749,627 645,787 572,888 375,857 270,742 393,637" fill="none" stroke="#000" stroke-width="2.5" stroke-dasharray="4 5"/>
+<polyline points="364,129 312,224 231,350 215,522 234,616 239,672 81,861" fill="none" stroke="#7a2d8c" stroke-width="3" stroke-dasharray="11 6"/>
+<polyline points="683,133 602,244 525,333 441,434 343,423 292,591 270,665 333,756 403,851" fill="none" stroke="#7a2d8c" stroke-width="3" stroke-dasharray="11 6"/>
+<polyline points="781,123 766,169 736,333 777,434 761,514 712,641 655,720 595,857" fill="none" stroke="#7a2d8c" stroke-width="3" stroke-dasharray="11 6"/>
+<line x1="155" y1="389" x2="228" y2="345" stroke="#a32a1a" stroke-width="1.5"/>
+<line x1="155" y1="389" x2="191" y2="312" stroke="#a32a1a" stroke-width="1.5"/>
+<circle cx="155" cy="389" r="11" fill="#a32a1a"/><text x="155" y="393" fill="#fff" font-size="11" font-weight="bold" text-anchor="middle">G1</text>
+<line x1="407" y1="465" x2="477" y2="416" stroke="#a32a1a" stroke-width="1.5"/>
+<line x1="407" y1="465" x2="438" y2="385" stroke="#a32a1a" stroke-width="1.5"/>
+<circle cx="407" cy="465" r="11" fill="#a32a1a"/><text x="407" y="469" fill="#fff" font-size="11" font-weight="bold" text-anchor="middle">G2</text>
+<line x1="690" y1="599" x2="735" y2="527" stroke="#a32a1a" stroke-width="1.5"/>
+<line x1="690" y1="599" x2="687" y2="514" stroke="#a32a1a" stroke-width="1.5"/>
+<circle cx="690" cy="599" r="11" fill="#a32a1a"/><text x="690" y="603" fill="#fff" font-size="11" font-weight="bold" text-anchor="middle">G3</text>
+<line x1="550" y1="193" x2="480" y2="242" stroke="#1f5a9e" stroke-width="1.5"/>
+<line x1="550" y1="193" x2="520" y2="273" stroke="#1f5a9e" stroke-width="1.5"/>
+<circle cx="550" cy="193" r="11" fill="#1f5a9e"/><text x="550" y="197" fill="#fff" font-size="11" font-weight="bold" text-anchor="middle">A1</text>
+<line x1="567" y1="563" x2="510" y2="626" stroke="#1f5a9e" stroke-width="1.5"/>
+<line x1="567" y1="563" x2="555" y2="647" stroke="#1f5a9e" stroke-width="1.5"/>
+<circle cx="567" cy="563" r="11" fill="#1f5a9e"/><text x="567" y="567" fill="#fff" font-size="11" font-weight="bold" text-anchor="middle">A2</text>
+<line x1="169" y1="493" x2="105" y2="549" stroke="#1f5a9e" stroke-width="1.5"/>
+<line x1="169" y1="493" x2="147" y2="575" stroke="#1f5a9e" stroke-width="1.5"/>
+<circle cx="169" cy="493" r="11" fill="#1f5a9e"/><text x="169" y="497" fill="#fff" font-size="11" font-weight="bold" text-anchor="middle">A3</text>
+<rect x="531" y="131" width="24" height="24" fill="#ffd84d" stroke="#222"/><text x="543" y="148" text-anchor="middle" font-weight="bold">1</text>
+<rect x="363" y="394" width="24" height="24" fill="#ffd84d" stroke="#222"/><text x="375" y="411" text-anchor="middle" font-weight="bold">2</text>
+<rect x="345" y="719" width="24" height="24" fill="#ffd84d" stroke="#222"/><text x="357" y="736" text-anchor="middle" font-weight="bold">3</text>
+<circle cx="637" cy="598" r="12" fill="#ffd84d" stroke="#000" stroke-width="2"/><text x="637" y="603" text-anchor="middle" font-weight="bold">a</text>
+<circle cx="511" cy="759" r="12" fill="#ffd84d" stroke="#000" stroke-width="2"/><text x="511" y="764" text-anchor="middle" font-weight="bold">b</text>
+<circle cx="393" cy="739" r="12" fill="#ffd84d" stroke="#000" stroke-width="2"/><text x="393" y="744" text-anchor="middle" font-weight="bold">c</text>
+<circle cx="631" cy="753" r="12" fill="#ffd84d" stroke="#000" stroke-width="2"/><text x="631" y="758" text-anchor="middle" font-weight="bold">d</text>
+<text x="214" y="630" font-weight="bold" stroke="#eef1e2" stroke-width="3" paint-order="stroke" fill="#7a2d8c" font-size="18">W</text>
+<text x="284" y="546" font-weight="bold" stroke="#eef1e2" stroke-width="3" paint-order="stroke" fill="#7a2d8c" font-size="18">C</text>
+<text x="763" y="280" font-weight="bold" stroke="#eef1e2" stroke-width="3" paint-order="stroke" fill="#7a2d8c" font-size="18">E</text>
+<text x="74" y="104" font-weight="bold" stroke="#eef1e2" stroke-width="3" paint-order="stroke">AMERICAN START (June 12) / FINAL LINE (June 13*)</text>
+<text x="74" y="893" font-weight="bold" stroke="#eef1e2" stroke-width="3" paint-order="stroke">GERMAN START (June 13*) / FALLBACK (June 12)</text>
+<text x="71" y="252" font-weight="bold" stroke="#eef1e2" stroke-width="3" paint-order="stroke">to Périers ↙  highway  ↗ to Carentan</text>
+<text x="183" y="809" font-weight="bold" stroke="#eef1e2" stroke-width="3" paint-order="stroke">la Billonnerie farm</text>
+<text x="529" y="665" font-weight="bold" stroke="#eef1e2" stroke-width="3" paint-order="stroke">MILESTONE 1</text>
+<text x="529" y="682" font-weight="bold" stroke="#eef1e2" stroke-width="3" paint-order="stroke">TEST FIELD</text>
+<text x="620" y="140" font-size="12" fill="#8a4b08" stroke="#eef1e2" stroke-width="3" paint-order="stroke">▲ 30 m</text>
+<text x="340" y="840" font-size="12" fill="#8a4b08" stroke="#eef1e2" stroke-width="3" paint-order="stroke">▲ 16 m</text>
+<text x="480" y="490" font-size="12" fill="#8a4b08" stroke="#eef1e2" stroke-width="3" paint-order="stroke">▲ 26 m</text>
+<text x="830" y="560" font-size="12" fill="#8a4b08" stroke="#eef1e2" stroke-width="3" paint-order="stroke">▲ 25 m</text>
+<text x="74" y="630" font-size="12" fill="#8a4b08" stroke="#eef1e2" stroke-width="3" paint-order="stroke">▲ 24 m</text>
+<text x="760" y="210" font-size="12" fill="#8a4b08" stroke="#eef1e2" stroke-width="3" paint-order="stroke">▲ 27 m</text>
+</g><rect x="60" y="70" width="840" height="840" fill="none" stroke="#222" stroke-width="2"/>
+<text x="60" y="926" text-anchor="middle" font-size="11">-300</text><text x="54" y="914" text-anchor="end" font-size="11">-300</text>
+<text x="200" y="926" text-anchor="middle" font-size="11">-200</text><text x="54" y="774" text-anchor="end" font-size="11">-200</text>
+<text x="340" y="926" text-anchor="middle" font-size="11">-100</text><text x="54" y="634" text-anchor="end" font-size="11">-100</text>
+<text x="480" y="926" text-anchor="middle" font-size="11">0</text><text x="54" y="494" text-anchor="end" font-size="11">0</text>
+<text x="620" y="926" text-anchor="middle" font-size="11">+100</text><text x="54" y="354" text-anchor="end" font-size="11">+100</text>
+<text x="760" y="926" text-anchor="middle" font-size="11">+200</text><text x="54" y="214" text-anchor="end" font-size="11">+200</text>
+<text x="900" y="926" text-anchor="middle" font-size="11">+300</text><text x="54" y="74" text-anchor="end" font-size="11">+300</text>
+<text x="480" y="946" text-anchor="middle" font-size="12">Metres east and north of 49.2935° N, 1.2520° W</text>
+<text x="925" y="95" font-weight="bold" font-size="15">Key</text>
+<line x1="925" x2="970" y1="123" y2="123" stroke="#4d7a35" stroke-width="5"/>
+<text x="985" y="127">Hedgerow on a bank</text>
+<circle cx="947" cy="153" r="5" fill="#fff" stroke="#222" stroke-width="1.5"/>
+<text x="985" y="157">Gap or gate (mostly design)</text>
+<rect x="925" y="178" width="45" height="10" fill="#d9c79c" stroke="#4d7a35" stroke-width="3"/>
+<text x="985" y="187">Lane between hedgerows</text>
+<rect x="925" y="208" width="45" height="10" fill="#e8e8e8" stroke="#777" stroke-width="2"/>
+<text x="985" y="217">Carentan–Périers highway</text>
+<rect x="932" y="238" width="30" height="11" fill="#6b5b4d"/>
+<text x="985" y="247">Building (approximate)</text>
+<rect x="925" y="268" width="45" height="12" fill="#cfdcae"/>
+<text x="985" y="277">Orchard</text>
+<line x1="925" x2="970" y1="303" y2="303" stroke="#7a2d8c" stroke-width="3" stroke-dasharray="11 6"/>
+<text x="985" y="307">Routes W, C and E: south for</text>
+<text x="985" y="323">the American attack, north for</text>
+<text x="985" y="339">the German counterattack</text>
+<circle cx="947" cy="365" r="11" fill="#a32a1a"/>
+<text x="985" y="369">German machine gun, June 12</text>
+<circle cx="947" cy="395" r="11" fill="#1f5a9e"/>
+<text x="985" y="399">American machine gun, June 13*</text>
+<rect x="936" y="420" width="22" height="16" fill="#ffd84d" stroke="#222"/>
+<text x="985" y="429">Full-map objectives: 1 crest</text>
+<text x="985" y="445">orchard, 2 lane junction, 3 farm</text>
+<circle cx="947" cy="471" r="11" fill="#ffd84d" stroke="#000" stroke-width="2"/>
+<text x="985" y="475">Possible test objectives: a lane,</text>
+<text x="985" y="491">b far hedge, c farm, d southeast</text>
+<text x="985" y="507">hedge. The commander picks one.</text>
+<rect x="927" y="528" width="42" height="14" fill="none" stroke="#000" stroke-width="2.5" stroke-dasharray="4 5"/>
+<text x="985" y="537">Milestone 1 test level</text>
+<text x="930" y="563" fill="#8a4b08">▲ m</text>
+<text x="985" y="567">Ground height today</text>
+<text x="985" y="583">(IGN RGE ALTI)</text>
+<path d="M947 671V617l-9 16m9-16l9 16" fill="none" stroke="#222" stroke-width="2.5"/><text x="947" y="609" text-anchor="middle" font-weight="bold">N</text>
+<path d="M985 659h140m0-6v12m-140-12v12" stroke="#222" stroke-width="2"/><text x="1055" y="651" text-anchor="middle">100 m</text>
+<text x="925" y="709" font-size="12">Elevation and photo reference: © IGN,</text>
+<text x="925" y="726" font-size="12">Licence Ouverte. Buildings, gaps,</text>
+<text x="925" y="743" font-size="12">start areas, guns and routes are not</text>
+<text x="925" y="760" font-size="12">records of 1944 positions.</text>
+<text x="925" y="777" font-size="12">* This version is inspired by history.</text>
+</svg>
