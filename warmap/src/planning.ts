@@ -1,6 +1,6 @@
 // Works out what an order will do, using only this side's view. The server still decides what happens.
 import type { PlayerOrder } from "../../contracts/messages.ts";
-import { findRoute, neighbors, type SideView, type WarUnit } from "../../server/src/war.ts";
+import { neighbors, orderRoute, type SideView, type WarUnit } from "../../server/src/war.ts";
 
 export type Goal = PlayerOrder["order"]["goal"];
 export type Timing = "now" | "together" | number;
@@ -28,7 +28,7 @@ const ours = (view: SideView, area: string) => view.controllers[area] === view.s
 /** The route the server would use now. Null if the order can't get there. */
 export function planRoute(view: SideView, unit: WarUnit, target: string, goal: Goal): RoutePlan | null {
   const { briefing } = view;
-  const route = findRoute(briefing, unit.area, target, (area) => goal === "seize" || ours(view, area));
+  const route = orderRoute(briefing, unit.area, { goal, area: target }, (area) => ours(view, area));
   if (!route) return null;
   let from = unit.area;
   let hours = 0;
