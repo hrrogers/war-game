@@ -144,7 +144,7 @@ Losses are killed and wounded per war. An earlier version, with a slightly diffe
 **It works as a safety check, but not as the only goal.** This proposal meets it while leaving the war dependent on one battle. I suggested three more checks, and Harley agreed to add them:
 
 1. **Plans should differ.** The spec says plans must matter. Each plan should be clearly better against one German plan than the other, rather than all sitting near 35%.
-2. **Results should survive small changes.** I first suggested testing the war 6 hours longer or shorter. Harley's answer sets a harder test: results must also hold up when the war runs 12 hours longer. My suggested limit is that no matchup leaves 15–85%.
+2. **Results should survive small changes.** I first suggested testing the war 6 hours longer or shorter. Harley's answer sets a harder test: results must also hold up when the war runs 12 hours longer. In that longer war, no matchup may leave 15–85%. Harley approved this as a starting limit, to be tightened after the hexagon map is rebalanced.
 3. **The counterattack should be a contest.** For example, the Germans should usually attack more than once, and win some but not most of those attacks.
 
 The full target is under [Decisions](#decisions). This proposal fails the 12-hour test: seven of its eight matchups fall to 12% or less.
@@ -186,13 +186,14 @@ Harley's answers to the six questions this report raised:
 | 3. Add the three extra checks to the target? | **Yes.** |
 | 4. Should attacking from two directions be the better plan? | **Yes.** A coordinated attack from two directions should be the better choice and win roughly 55–65% of wars, but never be a sure win. |
 | 5. Must the Germans be able to counterattack Hill 30? | **Yes**, but it shouldn't happen every time. |
-| 6. Should the war still end at 06:00 on June 14? | **Yes, for now.** Results must also hold up if the war runs 12 hours longer, because the Europe campaign won't stop there. |
+| 6. Should the war still end at 06:00 on June 14? | **Yes, for now.** Results must also hold up if the war runs 12 hours longer, because the Europe campaign won't stop there. The starting limit for that test is 15–85%. |
 
 ### Target for the hexagon map
 
-- Each plan wins 25–75% against each German plan.
+- Each plan wins 25–75% against each German plan at the normal war length.
+- With the war running 12 hours longer, each plan wins 15–85% against each German plan. This is a starting limit that can be tightened after the rebalance.
 - A coordinated attack from two directions is the better choice, at roughly 55–65%.
-- The three checks in [Is the target right?](#is-the-target-right) pass, including with the war running 12 hours longer.
+- The three checks in [Is the target right?](#is-the-target-right) pass.
 - The Germans counterattack Hill 30 in some wars, but not all.
 
 ### What this means for the rebalance
