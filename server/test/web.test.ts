@@ -95,3 +95,17 @@ test("advancing can stop at the first report", () => {
   assert.equal(fresh.view().hour, 2);
   assert.equal(fresh.view().log.length, 1);
 });
+
+test("drawn paths are checked at the server's door", async () => {
+  await post("/api/new-war", {});
+  const order = (path: unknown) => ({
+    kind: "order", unitId: "us-502-1", path, order: { ...hold, area: Array.isArray(path) ? path.at(-1) ?? "hex-7-3" : "hex-7-3" },
+  });
+  const before = session.view();
+  const bad = [[], ["hex-7-3", "hex-7-4"], ["hex-7-3", "causeway"], ["hex-7-3", "hex-6-3", "hex-7-3"], ["hex-7-3", 5], ["hex-7-3", ""], "hex-7-3", ["hex-7-3", "nowhere"]];
+  for (const path of bad) assert.equal((await post("/api/command", order(path))).status, 400, JSON.stringify(path));
+  assert.deepEqual(session.view(), before);
+  const reply = await post("/api/command", order(["hex-6-2", "hex-6-3", "hex-7-3"]));
+  assert.equal(reply.status, 200, reply.text);
+  assert.deepEqual((JSON.parse(reply.text) as SideView).units.find((u) => u.id === "us-502-1")!.pending!.path, ["saint-come-du-mont", "hex-6-2", "hex-6-3", "hex-7-3"]);
+});

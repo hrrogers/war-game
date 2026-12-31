@@ -1,9 +1,10 @@
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import { test } from "node:test";
 import { loadWarData } from "../../server/src/simulate.ts";
 import { advanceHour, createWar, giveCommand, viewFor, type War } from "../../server/src/war.ts";
 import { clock, dateTime, placeIn, shortName } from "../src/format.ts";
-import { attackRoom, buildOrders, extendPath, pathChecks, planRoute, togetherHour, type Draft, type DrawnPath } from "../src/planning.ts";
+import { attackRoom, buildOrders, extendPath, pathChecks, planRoute, schedule, togetherHour, type Draft, type DrawnPath } from "../src/planning.ts";
 
 const data = loadWarData();
 const view = (war: War) => viewFor(war, data, "american");
@@ -112,13 +113,106 @@ test("before confirming, the player learns the time, known enemies and whether s
   assert.ok(clear.hours < road.hours);
 });
 
-test("supplies can't follow a path past enemies who cover it", () => {
+/** A battalion at the marsh's edge with Germans beside it, and another holding the ground behind. */
+function edge() {
   const war = createWar(data, 1);
-  unit(war, "us-502-1").area = "hex-9-6";
-  unit(war, "de-fjr6-3").area = "ingouf-farm";
-  // Beyond the farm, with the causeway behind it covered.
-  const checks = pathChecks(view(war), pick(war, "us-502-1"), "hex-8-7", "seize", ["hex-9-6", "hex-8-7"]);
-  if (checks) assert.equal(checks.supplied, false);
+  unit(war, "us-502-1").area = "hex-8-4";
+  unit(war, "us-502-2").area = "hex-7-3";
+  unit(war, "de-fjr6-3").area = "hex-8-3";
+  war.controllers["hex-8-3"] = "german";
+  war.controllers["hex-8-4"] = war.controllers["causeway"] = "american";
+  return war;
+}
+
+test("the supply forecast matches what happens after the march", () => {
+  for (const someoneStays of [false, true]) {
+    const war = edge();
+    if (someoneStays) unit(war, "us-502-3").area = "hex-8-4";
+    const drawn = ["hex-8-4", "causeway"];
+    const checks = pathChecks(view(war), pick(war, "us-502-1"), "causeway", "hold", drawn);
+    assert.ok(checks);
+    assert.equal(checks.supplied, someoneStays);
+    send(war, ["us-502-1"], "causeway", { goal: "hold" }, drawn);
+    runUntil(war, () => unit(war, "us-502-1").area === "causeway");
+    advanceHour(war, data);
+    // The Germans stay put, so the only change is who left.
+    assert.equal(unit(war, "de-fjr6-3").area, "hex-8-3");
+    assert.equal(unit(war, "us-502-1").inSupply, someoneStays);
+  }
+});
+
+test("enemies beside the starting hexagon are mentioned, and only slow a march that stays next to them", () => {
+  const war = edge();
+  const leaving = pathChecks(view(war), pick(war, "us-502-1"), "causeway", "hold", ["hex-8-4", "causeway"]);
+  assert.deepEqual(leaving?.nearby.map((r) => [r.area, r.onPath, r.slows]), [["hex-8-3", false, false]]);
+  const staying = pathChecks(view(war), pick(war, "us-502-1"), "hex-8-4", "hold");
+  assert.deepEqual(staying?.nearby.map((r) => [r.area, r.slows]), [["hex-8-3", false]]);
+  const along = pathChecks(view(war), pick(war, "us-502-2"), "hex-8-4", "hold", ["hex-7-3", "hex-8-4"]);
+  assert.deepEqual(along?.nearby.map((r) => [r.area, r.slows]), [["hex-8-3", true]]);
+});
+
+test("the attack time shown is when the battle starts, for every way of timing it", () => {
+  const drawn = [start, "hex-7-3", "hex-8-4", "causeway", "hex-9-6", "ingouf-farm"];
+  for (const timing of ["now", "together", 3, 12, 20] as const) {
+    const war = createWar(data, 1);
+    const [plan] = schedule(view(war), pick(war, "us-502-1"), "ingouf-farm", { ...draft, timing }, drawn);
+    assert.equal(plan!.tooLate, false);
+    send(war, ["us-502-1"], "ingouf-farm", { timing }, drawn);
+    runUntil(war, () => war.battles.length > 0);
+    assert.equal(war.hour, plan!.thereHour, String(timing));
+  }
+});
+
+test("the attack time shown waits for a failed attack's delay", () => {
+  const war = createWar(data, 1);
+  war.nextAttack["american ingouf-farm"] = 9;
+  const [plan] = schedule(view(war), pick(war, "us-502-1"), "ingouf-farm", { ...draft, timing: "now" });
+  send(war, ["us-502-1"], "ingouf-farm", { timing: "now" });
+  runUntil(war, () => war.battles.length > 0);
+  assert.equal(plan!.thereHour, 9);
+  assert.equal(war.hour, 9);
+});
+
+test("the player is warned when an order runs out before the battalion gets there", () => {
+  const war = createWar(data, 1);
+  const late = (lastsHours: number) => schedule(view(war), pick(war, "us-502-1"), "ingouf-farm", { ...draft, timing: 12, lastsHours })[0]!.tooLate;
+  assert.equal(late(12), true);
+  assert.equal(late(24), false);
+  send(war, ["us-502-1"], "ingouf-farm", { timing: 12, lastsHours: 12 });
+  while (!war.winner) advanceHour(war, data);
+  assert.equal(war.battlesFought, 0);
+});
+
+test("a drawn path nobody can follow is never swapped for another way", () => {
+  const war = createWar(data, 1);
+  war.controllers["hex-7-3"] = "german";
+  const drawn = [start, "hex-7-3", "hex-8-3"];
+  const hold: Draft = { ...draft, goal: "hold" };
+  assert.throws(() => buildOrders(view(war), pick(war, "us-502-1"), "hex-8-3", hold, drawn), /can't follow the path/);
+  // One battalion is on an island of ground with no friendly way to the path's start.
+  unit(war, "us-502-2").area = "hex-6-9";
+  war.controllers["hex-6-9"] = "american";
+  const both = pick(war, "us-502-1", "us-502-2");
+  assert.deepEqual(schedule(view(war), both, "hex-7-3", draft, drawn.slice(0, 2)).map((s) => s.plan !== null), [true, false]);
+  assert.throws(() => buildOrders(view(war), both, "hex-7-3", draft, drawn.slice(0, 2)), /2nd Battalion/);
+  // Without a drawn path, waiting for the way to open is fine.
+  assert.equal(buildOrders(view(war), pick(war, "us-502-2"), start, hold)[0]!.path, undefined);
+});
+
+test("the browser map's code never loads the scenario files", () => {
+  const seen = new Set<string>();
+  const follow = (file: URL) => {
+    if (seen.has(file.pathname)) return;
+    seen.add(file.pathname);
+    // Type imports disappear when the map is built.
+    for (const [, path] of readFileSync(file, "utf8").matchAll(/^(?:import|export) (?!type )[^;]*?["'](\.[^"']+)["']/gm)) {
+      if (/\.tsx?$/.test(path!)) follow(new URL(path!, file));
+      else assert.match(path!, /\.css$/, `${file.pathname} loads ${path}`);
+    }
+  };
+  follow(new URL("../src/main.tsx", import.meta.url));
+  assert.ok([...seen].some((f) => f.endsWith("server/src/war.ts")) && [...seen].some((f) => f.endsWith("MapView.tsx")));
+  assert.deepEqual([...seen].filter((f) => /server\/src\/(data|simulate|session)\.ts$|\/data\//.test(f)), []);
 });
 
 test("artillery can move from one battalion to another in one plan", () => {

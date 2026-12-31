@@ -146,10 +146,54 @@ test("enemies slipping through unseen ground don't show on the map until someone
   assert.equal(viewFor(war, data, "american").controllers[hidden], "german", "it is remembered");
 });
 
-test("losing a named place is news to both sides", () => {
+/** Marches a German battalion onto Brévands from next door. The Americans there have left. */
+function brevandsFalls(watcher?: string) {
   const war = createWar(data, 1);
-  war.controllers["brevands"] = "german";
+  for (const u of war.units) if (u.side === "american" && u.area === "brevands") u.area = "saint-come-du-mont";
+  if (watcher) unit(war, "us-501-1").area = watcher;
+  unit(war, "de-fjr6-3").area = "hex-19-3";
+  war.controllers["hex-19-3"] = "german";
+  unit(war, "de-fjr6-3").order = {
+    order: { goal: "seize", area: "brevands", deadlineMinutes: 6000, maxCasualtyShare: 1, onFailure: "hold" }, startHour: 0, expiresHour: 100,
+  };
+  run(war, 3);
+  assert.equal(war.controllers["brevands"], "german");
+  return war;
+}
+const news = (war: War, side: "american" | "german") => viewFor(war, data, side).log.map((e) => e.text).filter((text) => text.includes("Brévands"));
+
+test("a named place lost out of sight stays unknown until someone sees it", () => {
+  const war = brevandsFalls();
+  assert.equal(viewFor(war, data, "american").controllers["brevands"], "american");
+  assert.deepEqual(news(war, "american"), []);
+  assert.deepEqual(news(war, "german"), ["German troops take Brévands."]);
+  unit(war, "us-501-1").area = "hex-16-3";
+  run(war, 1);
   assert.equal(viewFor(war, data, "american").controllers["brevands"], "german");
+  assert.deepEqual(news(war, "american"), ["Brévands is in German hands."]);
+});
+
+test("a named place lost in plain sight is reported once, right away", () => {
+  const war = brevandsFalls("hex-15-3");
+  assert.equal(viewFor(war, data, "american").controllers["brevands"], "german");
+  assert.deepEqual(news(war, "american"), ["German troops take Brévands."]);
+});
+
+test("a side knows it lost the ground its own battalion was destroyed on", () => {
+  const war = createWar(data, 1);
+  for (const u of war.units) if (u.side === "american" && u.id !== "us-501-1") u.area = "saint-come-du-mont";
+  const last = unit(war, "us-501-1");
+  last.companies.forEach((c, i) => { c.fit = i === 0 ? 3 : 0; c.killed = c.start - c.fit; });
+  unit(war, "de-fjr6-3").area = "hex-19-3";
+  // Nowhere to fall back to, so nobody is left to see it.
+  for (const next of neighbors(campaign, "brevands")) war.controllers[next.area] = "german";
+  unit(war, "de-fjr6-3").order = {
+    order: { goal: "seize", area: "brevands", deadlineMinutes: 6000, maxCasualtyShare: 1, onFailure: "hold" }, startHour: 0, expiresHour: 100,
+  };
+  while (last.status === "active" && war.hour < 20) run(war, 1);
+  assert.notEqual(last.status, "active");
+  assert.equal(viewFor(war, data, "american").controllers["brevands"], "german");
+  assert.ok(news(war, "american").includes("German troops take Brévands."));
 });
 
 test("troops with no way back through friendly ground are cut off", () => {
@@ -160,4 +204,79 @@ test("troops with no way back through friendly ground are cut off", () => {
   run(war, 1);
   assert.equal(alone.inSupply, false);
   assert.equal(unit(war, "us-502-2").inSupply, true);
+});
+
+test("a marching unit's new path starts from one place, never repeats a hexagon and gets there", () => {
+  const cases = [
+    { path: ["hex-7-3", "saint-come-du-mont", "hex-6-2"], accepted: true }, // Fine from hex-8-2, where the unit is heading.
+    { path: ["hex-8-2", "hex-9-2"], accepted: true }, // Fine from Saint-Côme-du-Mont, which it is leaving.
+    { path: ["hex-8-2", "saint-come-du-mont", "hex-6-2"], accepted: false }, // Not from either.
+  ];
+  for (const { path, accepted } of cases) {
+    const war = createWar(data, 1);
+    send(war, "us-502-1", "hex-8-2", undefined, "hold");
+    run(war, 1);
+    assert.equal(unit(war, "us-502-1").moving?.to, "hex-8-2");
+    assert.equal(send(war, "us-502-1", path.at(-1)!, path, "hold") === null, accepted, path.join(" "));
+    if (!accepted) continue;
+    const stored = unit(war, "us-502-1").pending!.path!;
+    assert.equal(new Set(stored).size, stored.length, stored.join(" "));
+    run(war, 6);
+    assert.equal(unit(war, "us-502-1").area, path.at(-1));
+  }
+});
+
+test("orders behave the same whether or not unseen ground has changed hands", () => {
+  for (const drawnPath of [undefined, ["hex-6-2", "hex-5-2", "hex-4-2"]]) {
+    const [plain, changed] = [createWar(data, 1), createWar(data, 1)];
+    for (const area of ["hex-0-0", "hex-1-0", "hex-0-1"]) changed.controllers[area] = "german";
+    unit(changed, "de-fjr6-3").area = "hex-0-0";
+    unit(plain, "de-fjr6-3").area = "hex-20-19";
+    const target = drawnPath?.at(-1) ?? "hex-0-0";
+    for (let hour = 0; hour < 12; hour += 1) {
+      const [a, b] = [plain, changed].map((war) => viewFor(war, data, "american"));
+      // Close enough to see the difference, so what follows may differ.
+      if (b!.reports.length > 0 || b!.controllers["hex-1-0"] === "german") { assert.ok(hour > 1); break; }
+      assert.deepEqual(b, a, `hour ${hour}`);
+      if (hour === 0) assert.equal(send(plain, "us-502-1", target, drawnPath, "hold"), send(changed, "us-502-1", target, drawnPath, "hold"));
+      run(plain, 1);
+      run(changed, 1);
+    }
+    assert.notEqual(unit(changed, "us-502-1").area, "saint-come-du-mont");
+  }
+});
+
+test("a march held up by a battle doesn't win back the time it spent waiting", () => {
+  const war = createWar(data, 1);
+  unit(war, "us-502-2").area = "hex-8-2";
+  unit(war, "de-fjr6-3").area = "hex-8-1";
+  war.controllers["hex-8-1"] = "german";
+  unit(war, "de-fjr6-3").order = {
+    order: { goal: "seize", area: "hex-8-2", deadlineMinutes: 6000, maxCasualtyShare: 1, onFailure: "hold" }, startHour: 0, expiresHour: 100,
+  };
+  send(war, "us-502-1", "hex-15-2", undefined, "hold");
+  const column = () => areaAt.get(unit(war, "us-502-1").area)!.hex!;
+  let waited = 0;
+  while (war.hour < 30 && unit(war, "us-502-1").area !== "hex-15-2") {
+    const before = column();
+    run(war, 1);
+    if (war.battles.length > 0) waited += 1;
+    assert.ok(hexDistance(before, column()) <= 4, `${hexDistance(before, column())} hexagons in hour ${war.hour}`);
+  }
+  assert.ok(waited > 1, "the battle has to block the road");
+});
+
+test("the same drawn orders give the same war, even when saved and reloaded every hour", () => {
+  const play = (reload: boolean) => {
+    let war = createWar(data, 5);
+    send(war, "us-502-1", "ingouf-farm", ["hex-7-3", "hex-8-4", "causeway", "hex-9-6", "ingouf-farm"]);
+    send(war, "us-501-1", "hex-16-2", ["hex-17-3", "hex-17-2", "hex-16-2"], "hold");
+    for (let i = 0; i < 30; i += 1) {
+      advanceHour(war, data);
+      if (reload) war = JSON.parse(JSON.stringify(war)) as War;
+    }
+    return JSON.parse(JSON.stringify(war)) as War;
+  };
+  assert.deepEqual(play(true), play(false));
+  assert.ok(play(false).battlesFought > 0);
 });

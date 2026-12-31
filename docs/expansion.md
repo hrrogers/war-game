@@ -318,6 +318,7 @@ This replaces the spec’s single-battle scope and brings the AI general forward
 - Stage 1 may be built now. Later stages wait until Stage 1 has been played.
 - Players can be Stalin and command the Eastern Front.
 - The commander at each level sets the objective for the level below, down to the squad.
+- When a place is captured, the side that lost it learns this only when its troops can see it or it loses contact with a unit there.
 - Players command the Allies first. Germany becomes playable later.
 - Allied players win together when Germany surrenders, for now. Each leader is then ranked on their own goals. Letting players keep going after the surrender is an idea for later.
 - A full campaign takes about 9 hours, saved across several evenings. A shorter version comes later.
