@@ -143,7 +143,7 @@ Losses are killed and wounded per war. An earlier version, with a slightly diffe
 
 **It works as a safety check, but not as the only goal.** This proposal meets it while leaving the war dependent on one battle. I suggested three more checks, and Harley agreed to add them:
 
-1. **Plans should differ.** The spec says plans must matter. Each plan should be clearly better against one German plan than the other, rather than all sitting near 35%.
+1. **Plans should differ.** The spec says plans must matter. While fixed plans are in use, each plan should be clearly better against one German plan than the other, rather than all sitting near 35%. After Stage 1 step 4 replaces them, the same check applies to the kind of attack the American commander chose: each kind should do clearly better against some German defenses than others. See [Target for the hexagon map](#target-for-the-hexagon-map).
 2. **Results should survive small changes.** I first suggested testing the war 6 hours longer or shorter. Harley's answer sets a harder test: results must also hold up when the war runs 12 hours longer. In that longer war, no matchup may leave 15–85%. Harley approved this as a starting limit, to be tightened after the hexagon map is rebalanced.
 3. **The counterattack should be a contest.** For example, the Germans should usually attack more than once, and win some but not most of those attacks.
 
@@ -190,9 +190,22 @@ Harley's answers to the six questions this report raised:
 
 ### Target for the hexagon map
 
+**Until Stage 1 step 4: a temporary benchmark.** The win rates for each fixed plan apply only until step 4 in [the expansion plan](expansion.md) replaces fixed plans with commanders who find their own paths.
+
 - Each plan wins 25–75% against each German plan at the normal war length.
 - With the war running 12 hours longer, each plan wins 15–85% against each German plan. This is a starting limit that can be tightened after the rebalance.
 - A coordinated attack from two directions is the better choice, at roughly 55–65%.
+
+**After step 4: the same ranges, by kind of attack.** Nobody writes routes in advance. Group each war by what the American commander did: attacked across the causeway, across the river, from two directions, or took Hill 30 first.
+
+- Each kind of attack wins 25–75% at the normal war length.
+- With the war running 12 hours longer, each kind wins 15–85%, with the same starting limit.
+- A coordinated attack from two directions is still the better choice, at roughly 55–65%.
+
+**The step 4 gate still applies as well.** Commanders must beat today's fixed plans in at least 65% of 200 wars, and no single path may win every time.
+
+**Before and after step 4:**
+
 - The three checks in [Is the target right?](#is-the-target-right) pass.
 - The Germans counterattack Hill 30 in some wars, but not all.
 
