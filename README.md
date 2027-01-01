@@ -1,8 +1,8 @@
 # war-game
 
-A WW2 game played at three levels: supreme commander, field general and first-person squad leader. The first version is one battle, Carentan in June 1944.
+A WW2 game played at three levels: supreme commander, field general and first-person squad leader. It starts with one battle, Carentan in June 1944, and grows into a campaign across all of Europe.
 
-The full plan is in [docs/spec.md](docs/spec.md). Coding agents start with [AGENTS.md](AGENTS.md).
+Start with the [expansion plan](docs/expansion.md), which says what is done and what comes next. The [spec](docs/spec.md) covers everything the plan doesn't change, and the plan wins where they differ. Coding agents start with [AGENTS.md](AGENTS.md).
 
 ## What works now
 
@@ -10,7 +10,6 @@ The full plan is in [docs/spec.md](docs/spec.md). Coding agents start with [AGEN
 - The whole Carentan campaign on the war server, June 9 to 14: orders, movement, supply, artillery, air strikes, reinforcements, and an AI commander for each side
 - The four messages that will connect the war map and the Unreal battle
 - Automated tests
-
 - The browser war map: you command the Americans against the German AI, and draw each battalion's path across a map of hexagons
 
 There is no first-person battle yet.

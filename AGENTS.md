@@ -6,8 +6,10 @@ Read `docs/spec.md` and `docs/expansion.md` before starting. Where they differ o
 
 Check open pull requests and branches before you start, so two agents don't build the same thing. Use your own branch.
 
-- **Stage 1 of the expansion plan** (Carentan as a hexagon map, path drawing, hour-by-hour fights, commanders who find their own paths) belongs to the branch `claude/project-thread-vn5m39`. Don't build any of it elsewhere, and don't push to that branch.
-- **The war server and the nine-area Carentan map** (pull requests 2 and 3) are finished. Only fix bugs and review comments there. Don't add hexagons or path drawing.
+- **What is done and what is next** is in the table at the top of `docs/expansion.md`. Update it in the pull request that finishes a step.
+- **Stage 1, steps 1 and 2** (Carentan as a hexagon map, and path drawing) are merged. Only fix bugs there.
+- **Stage 1, steps 3 and 4** (hour-by-hour fights, then commanders who find their own paths) are built from Harley's own computer, one step at a time. Start step 3 once Harley says step 2 passed its five-minute test. Open a draft pull request when you start, so other agents can see the step is taken.
+- **The nine-area Carentan map** is only for the war rule tests. Players never see it.
 - **Stages 2 to 4** wait until Harley has played Stage 1.
 - **Anything else** that changes `server/`, `warmap/`, `contracts/` or `data/`: tell Harley what you plan to touch before you start.
 
