@@ -1,10 +1,31 @@
 # Expansion plan: drawn paths, all of Europe and independent commanders
 
-Dec 30, 2026 · Harley Rogers
+Dec 30, 2026 · Updated Dec 31, 2026 · Harley Rogers
 
 This plan extends [spec.md](spec.md). Where the two differ on scope, routes, commanders or build order, this plan wins. Everything else in the spec still applies.
 
 Phase two gives players a map to draw on. They choose any path the ground allows, from a single battlefield to a campaign across Europe, and commanders find their own way within limits the player sets. A Europe campaign opens with the Allied leaders bargaining over where to strike.
+
+## Where things stand
+
+Updated December 31, 2026. Change this table in the same pull request that finishes a step.
+
+| Step | Status |
+| --- | --- |
+| **Stage 1, step 1:** hexagon map of Carentan | **Done.** In `main`, and its test passed: 1,000 AI wars finished cleanly and no illegal path was accepted |
+| **Stage 1, step 2:** drawing paths in the browser | **Built, test not done.** In `main`. Harley still has to check that a new player can draw a working attack within five minutes |
+| **Stage 1, step 3:** fights that run hour by hour | **Next.** Not started. It waits for step 2's test |
+| **Stage 1, step 4:** commanders who find their own paths | Not started. It waits for step 3 |
+| **Stages 2 to 4** | Not started. They wait until Harley has played Stage 1 |
+| **First-person battle in Unreal** | Not started. Its milestones are in [the spec](spec.md#milestones), and the first field is in [the Hill 30 plan](hill-30-battlefield.md) |
+
+Harley builds the next steps from their own computer, with one coding agent building and a different one reviewing. [AGENTS.md](../AGENTS.md) has the working rules.
+
+**Other plans and records**
+
+- [Hill 30 battlefield plan](hill-30-battlefield.md): the ground, sizes and objectives for the first-person level
+- [Carentan balance report](balance-report.md): why some plans always win, and the win rates to aim for
+- [Hexagon map decisions](decisions/0005-hexagon-map-of-carentan.md): sight, retreats, supply, movement and what each side knows
 
 ## A map you draw on
 
@@ -251,11 +272,12 @@ This is now a very large game, so build it in four stages and play each one befo
 
 **What keeps it possible:** the Europe map moves about 120 large formations, not every battalion. Battalions appear only when you open a battlefield.
 
-**The current war server can be extended.** It ran complete test wars on hexagon maps without a rule change, but slowly. One change to how it looks up neighboring areas made it about 11 times faster in a trial copy.
+**The current war server can be extended.** Before Stage 1, it ran complete test wars on hexagon maps without a rule change, but slowly. One change to how it looks up neighboring areas made it about 11 times faster in a trial copy. That change is now in the war server.
 
-| Test map | One war today | With the faster lookup |
+| Test map | One war before | With the faster lookup |
 | --- | --- | --- |
-| Carentan now, 9 areas | 0.01 seconds | Not tested |
+| Carentan as 9 areas | 0.01 seconds | Not tested |
+| Carentan now, 420 hexagons | Not tested | 0.2 seconds |
 | 282 hexagons, about one battlefield | 2.9 seconds | 0.3 seconds |
 | 1,162 hexagons | 54 seconds | 1.2 seconds |
 
@@ -265,24 +287,34 @@ Three other limits need fixing:
 
 - **Fights are decided the moment they start,** so no commander can react during one.
 - **Sides are nations.** Only “american” and “german” exist, so British troops can’t appear.
-- **One plan can dominate.** In Carentan, taking Hill 30 first won 93–100% of 600 test wars. If one path is always best, drawing isn’t a real choice.
+- **One plan can dominate.** On the hexagon map, 200 test wars for each plan show almost no contest. Attacking from both directions or taking Hill 30 first won every war, and forcing the causeway won none. The river plan won every war against one German plan and almost none against the other. If one path is always best, drawing isn’t a real choice.
 
 ### Stage 1: draw your way into Carentan
 
-This builds on the browser map of the nine Carentan areas ([PR 3](https://github.com/hrrogers/war-game/pull/3)) and the war server ([PR 2](https://github.com/hrrogers/war-game/pull/2)).
-
-| From the current map | What happens to it |
-| --- | --- |
-| Page, connection to the server and own-side view | Keep |
-| Controls for artillery, air strikes and time | Keep |
-| Unit details and battle reports | Keep |
-| Nine clickable areas | Replace with hexagons |
-| Orders that name only a destination | Extend to carry the path you drew |
+Steps 1 and 2 are in `main` ([PR 6](https://github.com/hrrogers/war-game/pull/6)). They replaced the nine clickable areas with 420 hexagons, and orders now carry the path you drew. The nine-area map stays only for the war rule tests.
 
 1. **Turn Carentan into a hexagon map** with terrain and path rules on the server. *Done when 1,000 AI wars finish cleanly and no illegal path is accepted.*
 2. **Add path drawing to the browser map.** *Done when a new player draws a working attack within five minutes.*
 3. **Run fights hour by hour** so new orders can reach them. *Done when a commander can pull back mid-fight.*
 4. **Let commanders find their own paths,** with the freedom levels and loyalty. *Done when they beat today’s fixed plans in at least 65% of 200 wars, and no single path wins every time.*
+
+**What step 3 changes**
+
+- Today `startBattle` in `server/src/war.ts` runs the whole fight at once and keeps the result until it ends. Orders given during a fight wait until it is over.
+- After step 3, each hour of the fight is worked out from the orders and support in force at that time.
+- Keep these rules: the same seed and orders always give the same result, a saved war carries on the same way, no soldier is created or lost from the count, and neither side learns how a fight will end before it does.
+
+**What step 4 has to do**
+
+1. **Fix two AI problems first.** Battalions holding quiet ground use up the day’s artillery (`hold` in `server/src/commander.ts`). Battalions with almost no ammunition are sent to attack while supplied ones wait (`assault` in `server/src/war.ts`).
+2. **Replace the fixed plans** in `data/plans.json` with commanders who search for paths, and keep the old plans as opponents for the 65% test.
+3. **Add the freedom levels, loyalty and refusals** described in [Commander autonomy](#commander-autonomy).
+4. **Balance the result** to the [target for the hexagon map](balance-report.md#target-for-the-hexagon-map):
+   - Each kind of attack wins 25–75% of wars, or 15–85% if the war runs 12 hours longer.
+   - A coordinated attack from two directions is the better choice, at roughly 55–65%, but never a sure win.
+   - The Germans counterattack Hill 30 in some wars, but not all.
+
+Don’t apply the seven changes proposed in the balance report. They were tuned on the nine-area map and stay there as a reference.
 
 ### Stage 2: from the conference to Berlin
 
@@ -316,12 +348,19 @@ This replaces the spec’s single-battle scope and brings the AI general forward
 - Battles are places on the Europe map, both named and generic. Not every area gets its own map.
 - The campaign opens at Tehran for now, and covers the Eastern Front, the Balkans and northern Europe as well as the west.
 - Stage 1 may be built now. Later stages wait until Stage 1 has been played.
+- Harley builds the rest of Stage 1 from their own computer, with a second agent reviewing.
+- The two AI problems in the balance report are fixed before any numbers are tuned.
 - Players can be Stalin and command the Eastern Front.
 - The commander at each level sets the objective for the level below, down to the squad.
 - When a place is captured, the side that lost it learns this only when its troops can see it or it loses contact with a unit there.
 - Players command the Allies first. Germany becomes playable later.
 - Allied players win together when Germany surrenders, for now. Each leader is then ranked on their own goals. Letting players keep going after the surrender is an idea for later.
 - A full campaign takes about 9 hours, saved across several evenings. A shorter version comes later.
+
+## Still to decide
+
+- **Routes that change on the march.** For now, a battalion that finds its own way keeps it once it sets off, even if a safer way opens. Harley may choose differently after playing.
+- **The Hill 30 scenario.** `data/hill-30.json` has the 2nd Battalion attacking a full German battalion, while the Army’s history has the 1st Battalion making that attack. Ask Harley before changing it.
 
 ## Sources
 
@@ -331,7 +370,6 @@ This replaces the spec’s single-battle scope and brings the AI general forward
 - [U.S. Army history: The Fall of Cherbourg](https://ibiblio.org/hyperwar/USA/USA-A-Utah/USA-A-Utah-11.html)
 - [Wikipedia: Operation Fustian](https://en.wikipedia.org/wiki/Operation_Fustian)
 - [Wikipedia: Broad front versus narrow front](https://en.wikipedia.org/wiki/Broad_front_versus_narrow_front_controversy_in_World_War_II)
-
 - [U.S. Army history: Rhineland campaign](https://www.army.mil/cmh-pg/brochures/rhineland/rhineland.htm)
 - [U.S. Army guide: The European Theater of Operations](https://ibiblio.org/hyperwar/USA/USA-Guide/Guide-ETO.html)
 - [U.S. State Department: The Tehran Conference](https://history.state.gov/milestones/1937-1945/tehran-conf)

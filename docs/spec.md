@@ -158,7 +158,7 @@ Arrival times depend on roads, supply, air attack and orders. Nothing after June
 
 **First-person battlefields**
 
-1. **Hill 30 and its hedgerows**, about 600 × 600 m. Build this first, since both the attack and the counterattack can pass through it.
+1. **Hill 30 and its hedgerows**, about 600 × 600 m. Build this first, since both the attack and the counterattack can pass through it. The detailed plan is in [hill-30-battlefield.md](hill-30-battlefield.md).
 2. **The causeway**, about 900 × 300 m. Build this second.
 3. **The town** is fought from the map in the proof of concept.
 
